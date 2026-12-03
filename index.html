@@ -98,7 +98,14 @@ td.code{font-family:var(--mono);font-size:1.15rem;letter-spacing:.12em;direction
         <label for="thievesInput">عدد السرّاق</label>
         <input type="number" id="thievesInput" min="1" value="1">
       </div>
-      <div><label class="check" for="uniqueInput"><input type="checkbox" id="uniqueInput" checked> بدون تكرار أرقام النرد</label></div>
+      <div class="field">
+        <label for="repeatInput">تكرار أرقام النرد</label>
+        <select id="repeatInput" style="width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+          <option value="1">بدون تكرار</option>
+          <option value="2" selected>الرقم يتكرر مرتين كحد أقصى</option>
+          <option value="3">الرقم يتكرر 3 مرات كحد أقصى</option>
+        </select>
+      </div>
     </div>
     <div class="field">
       <label for="siteInput">رابط الموقع (اختياري، يُضاف لرسالة كل لاعب)</label>
@@ -226,7 +233,10 @@ td.code{font-family:var(--mono);font-size:1.15rem;letter-spacing:.12em;direction
     const thieves = parseInt($("thievesInput").value,10);
     if(!(thieves>=1 && thieves<names.length)){ msg.textContent="عدد السرّاق لازم يكون من 1 إلى " + (names.length-1) + "."; return; }
     const n = names.length;
-    const nums = $("uniqueInput").checked ? shuffle(Array.from({length:n},(_,i)=>i+1)) : names.map(()=>rnd(n)+1);
+    const maxRepeat = Math.min(3, Math.max(1, parseInt($("repeatInput").value,10) || 1));
+    const pool = [];
+    for(let v=1; v<=n; v++){ for(let k=0; k<maxRepeat; k++) pool.push(v); }
+    const nums = shuffle(pool).slice(0, n);
     const thiefIdx = new Set(shuffle(names.map((_,i)=>i)).slice(0,thieves));
     const used = new Set();
     deal = names.map((name,i)=>{
