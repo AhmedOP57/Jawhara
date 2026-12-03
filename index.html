@@ -1,260 +1,238 @@
-<title>سارق أم مواطن</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700&display=swap">
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سارق الجوهرة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-/* Layout: one narrow column; a two-tab switch between the player's secret card and the organiser's dealing table */
-:root{
-  --bg:#eef0f6; --surface:#ffffff; --ink:#1b1d2e; --muted:#5d6280; --line:#d6d9e6;
-  --accent:#3b45c9; --accent-ink:#ffffff; --thief:#c8323a; --citizen:#1f8a5b; --die:#fdfbf4;
-  --display:"Lalezar","Tajawal",system-ui,sans-serif; --body:"Tajawal",system-ui,sans-serif; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#121423; --surface:#1c1f33; --ink:#eceefb; --muted:#9a9fc0; --line:#2f3352;
-  --accent:#7d86ff; --accent-ink:#0f1020; --thief:#ff6b72; --citizen:#4fd39a; --die:#262a45; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#121423; --surface:#1c1f33; --ink:#eceefb; --muted:#9a9fc0; --line:#2f3352;
-  --accent:#7d86ff; --accent-ink:#0f1020; --thief:#ff6b72; --citizen:#4fd39a; --die:#262a45; color-scheme:dark}
+:root{--bg:#0a1124;--cd:#121b38;--ln:#26335f;--mn:#f2e9d3;--rb:#e8365d;--em:#3ddc97;--mt:#8e9bc4;color-scheme:dark}
 *{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
-main{max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-h1{font-family:var(--display);font-weight:400;font-size:2.6rem;line-height:1.1;margin:0;text-wrap:balance}
-h1 span{color:var(--thief)}
-h2{font-family:var(--display);font-weight:400;font-size:1.5rem;margin:0}
-.lead{color:var(--muted);margin:4px 0 0}
-.tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px}
-.tabs button{flex:1;background:transparent;color:var(--ink);border:0}
-.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
-.field{display:flex;flex-direction:column;gap:6px}
-label{font-weight:700;font-size:.95rem}
-textarea,input[type=number],input[type=text],input[type=url]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-textarea{min-height:150px;resize:vertical}
-#codeInput{font-family:var(--mono);font-size:1.8rem;letter-spacing:.25em;text-align:center;text-transform:uppercase}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
-.row>div{flex:1 1 140px;min-width:0}
-.check{display:flex;gap:8px;align-items:center;font-weight:500}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
-button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-button.small{padding:6px 12px;font-size:.9rem}
-button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.note{font-size:.9rem;color:var(--muted);margin:0}
-.msg{font-weight:700;margin:0;min-height:1.6em}
-.msg.err{color:var(--thief)}
-.card{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 16px;border-radius:14px;border:2px dashed var(--line)}
-.die{width:110px;height:110px;border-radius:22px;background:var(--die);border:2px solid var(--ink);display:grid;place-items:center;
-  font-family:var(--display);font-size:3.4rem;line-height:1;box-shadow:0 6px 0 var(--ink);font-variant-numeric:tabular-nums}
-.die.rolling{animation:roll .6s ease-out}
-@keyframes roll{0%{transform:rotate(-200deg) scale(.4)}70%{transform:rotate(15deg) scale(1.08)}100%{transform:rotate(0) scale(1)}}
-.role{font-family:var(--display);font-size:2.2rem;line-height:1.2}
-.role.thief{color:var(--thief)} .role.citizen{color:var(--citizen)}
-.small-label{font-size:.85rem;color:var(--muted)}
-.tablewrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td,th{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
-td.code{font-family:var(--mono);font-size:1.15rem;letter-spacing:.12em;direction:ltr;text-align:right}
-.t{color:var(--thief);font-weight:700} .c{color:var(--citizen);font-weight:700}
-@media (prefers-reduced-motion: reduce){.die.rolling{animation:none}}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#1d2c63,var(--bg) 60%) fixed;color:var(--mn);font:500 16px/1.6 Tajawal,system-ui,sans-serif}
+#app{max-width:460px;margin:auto;padding:18px 16px 50px}
+h1,h2{margin:.2em 0;font-weight:900}
+h1{font-size:36px;text-align:center}
+.c{text-align:center;padding:8px 0}
+.big{font-size:74px;line-height:1.1;margin:10px 0}
+.m{color:var(--mt)}.rb{color:var(--rb)}.em{color:var(--em)}.mn{color:var(--mn)}
+.card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:14px;margin:12px 0}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);background:#0b1330;color:var(--mn);font:inherit;margin-bottom:10px;text-align:center}
+input:focus,.b:focus-visible{outline:2px solid var(--mn);outline-offset:2px}
+.b{display:block;width:100%;padding:13px;border:0;border-radius:12px;background:var(--mn);color:#14172b;font:900 17px Tajawal,sans-serif;margin:8px 0;cursor:pointer}
+.b.g{background:#1b2750;color:var(--mn);border:1px solid var(--ln)}
+.b.s{background:transparent;color:var(--mt);font-size:14px;border:1px dashed var(--ln)}
+.b:active{transform:scale(.98)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--ln)}
+.row:last-child{border:0}
+.code{letter-spacing:.25em;direction:ltr;display:inline-block}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mt)}
+.bar .b{width:auto;padding:6px 12px;margin:0;font-size:13px}
+.die{width:120px;height:120px;margin:12px auto;border-radius:26px;background:var(--mn);color:var(--rb);font:900 76px/120px Tajawal;box-shadow:0 0 44px #e8365d55}
+.role{display:inline-block;padding:6px 22px;border-radius:99px;font-weight:900;font-size:22px;border:1px solid}
+.role.r{color:var(--rb);background:#e8365d22}.role.e{color:var(--em);background:#3ddc9722}
+.dots{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
+.dots i{font-style:normal;width:30px;height:30px;line-height:28px;border-radius:50%;background:var(--cd);border:1px solid var(--ln);font-size:13px}
+.dots .a{background:var(--mn);color:#14172b}.dots .d{opacity:.4}
+.spin{animation:sp .5s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.inf{font-size:15px;border-color:var(--mn)}
+summary{cursor:pointer;font-weight:700}
+details p{margin:.5em 0;color:var(--mt);font-size:15px}
+#t{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#000d;padding:10px 18px;border-radius:99px;display:none;max-width:90%;text-align:center}
 </style>
-
-<main dir="rtl" lang="ar">
-  <header>
-    <h1>سارق <span>أم</span> مواطن؟</h1>
-    <p class="lead">المنظّم يوزّع الأدوار ويرسل لكل لاعب كوده السري. كل لاعب يكتب كوده هنا ويشوف رقمه ودوره هو فقط.</p>
-  </header>
-
-  <div class="tabs" role="tablist">
-    <button type="button" role="tab" id="tabPlayer" aria-selected="true" aria-controls="playerPanel">أنا لاعب</button>
-    <button type="button" role="tab" id="tabHost" aria-selected="false" aria-controls="hostPanel">أنا المنظّم</button>
-  </div>
-
-  <section class="panel" id="playerPanel" role="tabpanel" aria-labelledby="tabPlayer">
-    <div class="field">
-      <label for="codeInput">اكتب كودك السري</label>
-      <input type="text" id="codeInput" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••••" inputmode="text">
-    </div>
-    <button type="button" id="revealBtn">ارمِ النرد واكشف دوري</button>
-    <p class="msg" id="playerMsg" aria-live="polite"></p>
-    <div class="card" id="card" hidden>
-      <span class="small-label">رقم النرد</span>
-      <div class="die" id="die"></div>
-      <span class="small-label">دورك</span>
-      <div class="role" id="role"></div>
-      <button type="button" class="ghost" id="hideBtn">إخفاء</button>
-    </div>
-    <p class="note">تأكد أن لا أحد يشوف شاشتك قبل الكشف.</p>
-  </section>
-
-  <section class="panel" id="hostPanel" role="tabpanel" aria-labelledby="tabHost" hidden>
-    <h2>توزيع الأدوار</h2>
-    <div class="field">
-      <label for="namesInput">أسماء اللاعبين (كل اسم في سطر)</label>
-      <textarea id="namesInput" placeholder="أحمد&#10;ياسين&#10;محمد&#10;سفيان"></textarea>
-    </div>
-    <div class="row">
-      <div class="field">
-        <label for="thievesInput">عدد السرّاق</label>
-        <input type="number" id="thievesInput" min="1" value="1">
-      </div>
-      <div class="field">
-        <label for="repeatInput">تكرار أرقام النرد</label>
-        <select id="repeatInput" style="width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
-          <option value="1">بدون تكرار</option>
-          <option value="2" selected>الرقم يتكرر مرتين كحد أقصى</option>
-          <option value="3">الرقم يتكرر 3 مرات كحد أقصى</option>
-        </select>
-      </div>
-    </div>
-    <div class="field">
-      <label for="siteInput">رابط الموقع (اختياري، يُضاف لرسالة كل لاعب)</label>
-      <input type="url" id="siteInput" placeholder="https://..." dir="ltr">
-    </div>
-    <button type="button" id="dealBtn">وزّع الأدوار</button>
-    <p class="msg" id="hostMsg" aria-live="polite"></p>
-    <div id="dealWrap" hidden style="display:flex;flex-direction:column;gap:10px">
-      <p class="note">أرسل لكل لاعب رسالته في الخاص على ديسكورد. الأدوار مخفية هنا حتى تختار كشفها.</p>
-      <label class="check" for="showRoles"><input type="checkbox" id="showRoles"> اكشف كل الأدوار (نهاية الجولة)</label>
-      <div class="tablewrap"><table id="dealTable"></table></div>
-    </div>
-  </section>
-
-  <p class="note">كل شيء يحدث داخل هذه الصفحة: لا حسابات ولا سيرفر. الكود نفسه يحمل الدور مشفّرًا، فلا أحد يعرف دور غيره بدون كوده.</p>
-</main>
-
+</head>
+<body>
+<div id="app"></div><div id="t"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-(function(){
-  const $ = id => document.getElementById(id);
-  const store = {
-    get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
-    set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  };
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',rc=()=>Array.from({length:5},()=>RC[Math.random()*RC.length|0]).join('');
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const qp=(new URLSearchParams(location.search).get('r')||'').toUpperCase();
+const myId=sessionStorage.pid||(sessionStorage.pid=Math.random().toString(36).slice(2,10));
+let peer,hostConn,G=null,V=null,isHost=false,anim=0,showInfo=false;
+function toast(m){const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3200)}
 
-  /* ---- code format: 6 chars of Crockford base32 = 30 bits
-     [salt 14 bits][encrypted payload 6 bits: dice-1 (5) + thief (1)][check 10 bits] */
-  const ALPH = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-  function mix(x){ x=x>>>0; x^=x>>>16; x=Math.imul(x,0x7feb352d); x^=x>>>15; x=Math.imul(x,0x846ca68b); x^=x>>>16; return x>>>0; }
-  function rnd(n){ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; }
-  function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=rnd(i+1); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
-
-  function encode(dice, thief){
-    const salt = rnd(1<<14);
-    const payload = ((dice-1)<<1) | (thief?1:0);
-    const enc = (payload ^ mix(salt*2654435761 + 0x5a17)) & 0x3f;
-    const check = mix((salt<<6 | payload) ^ 0x9e3779b9) & 0x3ff;
-    let v = salt*65536 + enc*1024 + check, s = "";
-    for(let i=0;i<6;i++){ s = ALPH[v & 31] + s; v = Math.floor(v/32); }
-    return s;
-  }
-  function normalize(s){
-    return s.toUpperCase().replace(/[\s-]/g,"").replace(/O/g,"0").replace(/[IL]/g,"1").replace(/U/g,"V");
-  }
-  function decode(raw){
-    const s = normalize(raw);
-    if(!/^[0-9A-HJKMNP-TV-Z]{6}$/.test(s)) return null;
-    let v = 0; for(const ch of s) v = v*32 + ALPH.indexOf(ch);
-    const check = v & 0x3ff, enc = Math.floor(v/1024) & 0x3f, salt = Math.floor(v/65536);
-    const payload = (enc ^ mix(salt*2654435761 + 0x5a17)) & 0x3f;
-    if((mix((salt<<6 | payload) ^ 0x9e3779b9) & 0x3ff) !== check) return null;
-    const dice = (payload>>1)+1;
-    if(dice>30) return null;
-    return { dice, thief: (payload & 1) === 1 };
-  }
-
-  /* ---- tabs ---- */
-  function showTab(host){
-    $("tabHost").setAttribute("aria-selected", String(host));
-    $("tabPlayer").setAttribute("aria-selected", String(!host));
-    $("hostPanel").hidden = !host; $("playerPanel").hidden = host;
-  }
-  $("tabPlayer").addEventListener("click",()=>showTab(false));
-  $("tabHost").addEventListener("click",()=>showTab(true));
-
-  /* ---- player ---- */
-  function hideCard(){ $("card").hidden = true; }
-  function reveal(){
-    const msg = $("playerMsg");
-    const r = decode($("codeInput").value);
-    if(!r){ msg.className="msg err"; msg.textContent="الكود غير صحيح. تأكد من الحروف وجرّب مرة ثانية."; hideCard(); return; }
-    msg.className="msg"; msg.textContent="";
-    $("die").textContent = String(r.dice);
-    const role = $("role");
-    role.textContent = r.thief ? "أنت السارق" : "أنت مواطن";
-    role.className = "role " + (r.thief ? "thief" : "citizen");
-    $("card").hidden = false;
-    const d=$("die"); d.classList.remove("rolling"); void d.offsetWidth; d.classList.add("rolling");
-  }
-  $("revealBtn").addEventListener("click", reveal);
-  $("codeInput").addEventListener("keydown", e=>{ if(e.key==="Enter") reveal(); });
-  $("codeInput").addEventListener("input", ()=>{ hideCard(); $("playerMsg").textContent=""; });
-  $("hideBtn").addEventListener("click", ()=>{ hideCard(); $("codeInput").value=""; });
-
-  /* ---- host ---- */
-  let deal = [];
-  function copyText(text, btn){
-    const done = ()=>{ const o=btn.textContent; btn.textContent="تم النسخ"; setTimeout(()=>btn.textContent=o,1500); };
-    const fallback = ()=>{ const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select();
-      try{ document.execCommand("copy"); done(); }catch(e){} ta.remove(); };
-    try{ navigator.clipboard.writeText(text).then(done, fallback); }catch(e){ fallback(); }
-  }
-  function message(p){
-    const site = $("siteInput").value.trim();
-    return p.name + "، كودك السري في لعبة سارق أم مواطن: " + p.code + (site ? "\n" + site : "");
-  }
-  function renderDeal(){
-    const t = $("dealTable"); t.textContent = "";
-    $("dealWrap").hidden = !deal.length;
-    $("dealWrap").style.display = deal.length ? "flex" : "none";
-    if(!deal.length) return;
-    const show = $("showRoles").checked;
-    const head = t.insertRow();
-    ["الاسم","الكود"].concat(show?["النرد","الدور"]:[]).concat([""]).forEach(h=>{ const th=document.createElement("th"); th.textContent=h; head.appendChild(th); });
-    const rows = show ? deal.slice().sort((a,b)=>a.dice-b.dice) : deal;
-    rows.forEach(p=>{
-      const tr=t.insertRow();
-      tr.insertCell().textContent=p.name;
-      const c=tr.insertCell(); c.textContent=p.code; c.className="code";
-      if(show){
-        tr.insertCell().textContent=String(p.dice);
-        const r=tr.insertCell(); r.textContent=p.thief?"سارق":"مواطن"; r.className=p.thief?"t":"c";
-      }
-      const b=document.createElement("button"); b.type="button"; b.className="small"; b.textContent="انسخ الرسالة";
-      b.addEventListener("click",()=>copyText(message(p),b));
-      tr.insertCell().appendChild(b);
-    });
-  }
-  $("showRoles").addEventListener("change", renderDeal);
-  $("dealBtn").addEventListener("click",()=>{
-    const names = [...new Set($("namesInput").value.split("\n").map(s=>s.trim()).filter(Boolean))];
-    const msg = $("hostMsg"); msg.className="msg err";
-    if(names.length < 2){ msg.textContent="اكتب اسمين على الأقل."; return; }
-    if(names.length > 30){ msg.textContent="الحد الأقصى 30 لاعب."; return; }
-    const thieves = parseInt($("thievesInput").value,10);
-    if(!(thieves>=1 && thieves<names.length)){ msg.textContent="عدد السرّاق لازم يكون من 1 إلى " + (names.length-1) + "."; return; }
-    const n = names.length;
-    const maxRepeat = Math.min(3, Math.max(1, parseInt($("repeatInput").value,10) || 1));
-    const pool = [];
-    for(let v=1; v<=n; v++){ for(let k=0; k<maxRepeat; k++) pool.push(v); }
-    const nums = shuffle(pool).slice(0, n);
-    const thiefIdx = new Set(shuffle(names.map((_,i)=>i)).slice(0,thieves));
-    const used = new Set();
-    deal = names.map((name,i)=>{
-      const thief = thiefIdx.has(i); let code;
-      do{ code = encode(nums[i], thief); }while(used.has(code));
-      used.add(code);
-      return { name, dice:nums[i], thief, code };
-    });
-    store.set("names", names.join("\n")); store.set("site", $("siteInput").value.trim());
-    $("showRoles").checked = false;
-    msg.className="msg"; msg.textContent="تم التوزيع. انسخ رسالة كل لاعب وأرسلها له في الخاص.";
-    renderDeal();
+/* ---------- الشبكة ---------- */
+function createRoom(name){
+  isHost=true;const code=rc();
+  if(peer)peer.destroy();
+  peer=new Peer('jthief-'+code);
+  peer.on('open',()=>{G={code,host:myId,players:[{id:myId,name,conn:null}],phase:'lobby',night:0,ok:{},votes:{}};push()});
+  peer.on('error',e=>{if(e.type==='unavailable-id')createRoom(name);else toast('تعذر إنشاء الغرفة، تحقق من الاتصال')});
+  peer.on('connection',c=>{c.on('data',d=>onMsg(c,d));c.on('close',()=>drop(c))});
+}
+function joinRoom(name,code){
+  isHost=false;if(peer)peer.destroy();
+  peer=new Peer();
+  peer.on('open',()=>{
+    hostConn=peer.connect('jthief-'+code,{reliable:true});
+    hostConn.on('open',()=>hostConn.send({t:'join',name,pid:myId}));
+    hostConn.on('data',d=>{if(d.t==='view'){V=d.v;render()}else if(d.t==='err')toast(d.m)});
+    hostConn.on('close',()=>{V=null;render();toast('انقطع الاتصال — ربما أغلق المضيف الصفحة')});
   });
+  peer.on('error',e=>toast(e.type==='peer-unavailable'?'الغرفة غير موجودة':'تعذر الاتصال بالغرفة'));
+  setTimeout(()=>{if(!V)toast('تعذر الدخول، تحقق من الكود')},10000);
+}
+function onMsg(c,d){
+  if(d.t==='join'){
+    let p=G.players.find(x=>x.id===d.pid);
+    if(p)p.conn=c;
+    else{
+      if(G.phase!=='lobby'){c.send({t:'err',m:'اللعبة بدأت بالفعل'});return}
+      if(G.players.length>=12){c.send({t:'err',m:'الغرفة ممتلئة (12 لاعباً)'});return}
+      let n=String(d.name||'لاعب').slice(0,14),k=2,b=n;
+      while(G.players.some(x=>x.name===n))n=b+' '+k++;
+      G.players.push({id:d.pid,name:n,conn:c});
+    }
+    c.pid=d.pid;push();
+  }else if(d.t==='act'&&c.pid)act(c.pid,d.a,d.v);
+}
+function drop(c){
+  const p=G.players.find(x=>x.id===c.pid);if(!p||p.conn!==c)return;
+  if(G.phase==='lobby')G.players=G.players.filter(x=>x!==p);else p.conn=null;
+  push();
+}
+function send(a,v){if(isHost)act(myId,a,v);else hostConn&&hostConn.send({t:'act',a,v})}
 
-  const savedNames = store.get("names"); if(savedNames) $("namesInput").value = savedNames;
-  const savedSite = store.get("site"); if(savedSite) $("siteInput").value = savedSite;
-  const h = (location.hash||"").slice(1);
-  if(/^[0-9A-Za-z]{6}$/.test(h)) $("codeInput").value = h.toUpperCase();
-  renderDeal();
-})();
+/* ---------- منطق اللعبة (عند المضيف فقط) ---------- */
+const P=id=>G.players.find(x=>x.id===id),awake=()=>G.players.filter(x=>x.num===G.night);
+function start(){
+  const n=G.players.length,pool=shuf([1,1,2,2,3,3,4,4,5,5,6,6]).slice(0,n),th=Math.random()*n|0;
+  G.players.forEach((p,i)=>{p.num=pool[i];p.role=i===th?'thief':'citizen';p.rolled=p.ready=0});
+  G.thief=G.players[th].id;G.tn=G.players[th].num;G.partner=undefined;G.votes={};G.ok={};G.phase='roll';
+}
+function nextNight(){
+  clearTimeout(G.tm);G.ok={};G.night++;
+  if(G.night>6){G.phase='partner';G.partner=undefined;return}
+  if(!awake().length)G.tm=setTimeout(()=>{nextNight();push()},3500+Math.random()*2000);
+}
+function finish(){
+  const t={};G.players.forEach(x=>{const v=G.votes[x.id];t[v]=(t[v]||0)+1});
+  const m=Math.max(...Object.values(t)),top=Object.keys(t).filter(k=>t[k]===m);
+  G.accused=top.length===1?top[0]:null;
+  G.win=G.accused===G.thief?'citizens':'thief';G.phase='result';
+}
+function act(id,a,v){
+  const p=P(id);if(!p)return;const H=id===G.host,ph=G.phase;
+  if(ph==='lobby'){if(a==='start'&&H&&G.players.length>=3)start()}
+  else if(ph==='roll'){
+    if(a==='roll')p.rolled=1;
+    if(a==='ready'&&p.rolled){p.ready=1;if(G.players.every(x=>x.ready)){G.phase='night';G.night=0;nextNight()}}
+  }else if(ph==='night'){
+    if(a==='skip'&&H)nextNight();
+    else if(a==='ok'&&p.num===G.night){G.ok[id]=1;if(awake().every(x=>G.ok[x.id]))nextNight()}
+  }else if(ph==='partner'&&id===G.thief){
+    if(G.partner===undefined){if(a==='pick'&&v!==id&&P(v))G.partner=v;else if(a==='skip')G.partner=null}
+    else if(a==='morning')G.phase='vote';
+  }else if(ph==='vote'){
+    if(a==='vote'&&v!==id&&P(v)){G.votes[id]=v;if(G.players.every(x=>G.votes[x.id]))finish()}
+  }else if(ph==='result'&&a==='again'&&H){
+    clearTimeout(G.tm);G.players=G.players.filter(x=>x.conn||x.id===G.host);G.phase='lobby';G.partner=undefined;G.votes={};
+  }
+  push();
+}
+/* ما يراه كل لاعب فقط — لا يُرسل أي سر لغيره */
+function view(p){
+  const g=G,ph=g.phase;
+  const v={ph,me:p.id,host:p.id===g.host,hid:g.host,code:g.code,pl:g.players.map(x=>({id:x.id,n:x.name,on:x.id===g.host||!!x.conn}))};
+  if(ph==='lobby')return v;
+  v.rolled=p.rolled;v.ready=p.ready;
+  if(ph==='roll'){v.rn=g.players.filter(x=>x.ready).length;if(!p.rolled)return v}
+  v.num=p.num;v.role=p.role;
+  if(ph!=='roll'&&(ph!=='night'||g.night>=p.num))v.memo=p.num>=g.tn?1:0;
+  if(ph==='night'){
+    v.night=g.night;v.aw=p.num===g.night;
+    if(v.aw){v.stolen=g.night>=g.tn?1:0;v.mates=g.players.filter(x=>x.num===g.night&&x.id!==p.id).map(x=>x.name);v.ok=!!g.ok[p.id]}
+  }
+  if(ph==='partner'||ph==='vote'||ph==='result'){
+    v.ps=g.partner===undefined?0:g.partner?1:2;
+    const pa=P(g.partner);
+    if(p.id===g.thief&&pa)v.pt={n:pa.name,num:pa.num};
+    if(pa&&pa.id===p.id)v.ip={n:P(g.thief).name,night:g.tn};
+  }
+  if(ph==='vote'){v.mv=g.votes[p.id];v.vn=Object.keys(g.votes).length}
+  if(ph==='result')v.res={thief:g.thief,tn:g.tn,partner:g.partner||null,win:g.win,acc:g.accused,votes:g.votes,all:g.players.map(x=>({id:x.id,num:x.num}))};
+  return v;
+}
+function push(){
+  G.players.forEach(p=>{if(p.conn&&p.id!==G.host)try{p.conn.send({t:'view',v:view(p)})}catch(e){}});
+  V=view(P(G.host));render();
+}
+
+/* ---------- الواجهة ---------- */
+const nm=id=>(V.pl.find(x=>x.id===id)||{}).n||'—',others=()=>V.pl.filter(x=>x.id!==V.me);
+function mk(){const n=$('#nm').value.trim();if(!n)return toast('اكتب اسمك أولاً');localStorage.nm=n;createRoom(n)}
+function jn(){const n=$('#nm').value.trim(),c=$('#cd').value.trim().toUpperCase();if(!n)return toast('اكتب اسمك أولاً');if(c.length!==5)return toast('الكود من 5 رموز');localStorage.nm=n;joinRoom(n,c)}
+function rollIt(){anim=Date.now();send('roll');setTimeout(render,1300)}
+function cp(){const u=location.origin+location.pathname+'?r='+V.code;navigator.clipboard.writeText(u).then(()=>toast('تم نسخ الرابط — الصقه في ديسكورد'),()=>toast(u))}
+const home=()=>`<div class="big c">💎</div><h1>سارق الجوهرة</h1><p class="m c">لعبة استنتاج وخداع — جوهرة سُرقت والسارق بينكم</p>
+<div class="card"><input id="nm" maxlength="14" placeholder="اسمك" value="${esc(localStorage.nm)}"><button class="b" onclick="mk()">إنشاء غرفة جديدة</button></div>
+<div class="card"><input id="cd" maxlength="5" placeholder="كود الغرفة" value="${esc(qp)}" style="letter-spacing:.3em;text-transform:uppercase"><button class="b g" onclick="jn()">الانضمام إلى غرفة</button></div>`;
+const info=()=>{
+  let h=`رقمك <b>${V.num}</b> — ${V.role==='thief'?'🦹 سارق':'🧑‍🌾 مواطن'}`;
+  if(V.memo!=null)h+=V.role==='thief'?'<br>سرقتَ الجوهرة في ليلتك':`<br>في ليلتك: ${V.memo?'🚨 الجوهرة سُرقت':'💎 الجوهرة كانت موجودة'}`;
+  if(V.pt)h+=`<br>🤝 شريكك <b>${esc(V.pt.n)}</b> — رقمه ${V.pt.num}`;
+  if(V.ip)h+=`<br>🤝 أنت شريك <b>${esc(V.ip.n)}</b> — ليلته ${V.ip.night}`;
+  return `<div class="card inf">${h}</div>`;
+};
+const bar=()=>`<div class="bar"><span>غرفة ${V.code}</span><button class="b s" onclick="showInfo=!showInfo;render()">${showInfo?'🙈 إخفاء معلوماتي':'👁 معلوماتي'}</button></div>${showInfo&&V.num?info():''}`;
+const R={
+  lobby:()=>`<div class="c"><div class="big">💎</div><h2>غرفة <span class="code">${V.code}</span></h2><button class="b g" onclick="cp()">📋 نسخ رابط الدعوة</button></div>
+  <div class="card"><b>اللاعبون (${V.pl.length}/12)</b>${V.pl.map(x=>`<div class="row"><span>${esc(x.n)}${x.id===V.hid?' 👑':''}${x.id===V.me?' (أنت)':''}</span><span class="${x.on?'em':'rb'}">●</span></div>`).join('')}</div>
+  ${V.host?(V.pl.length>=3?'<button class="b" onclick="send(\'start\')">ابدأ اللعبة</button>':'<p class="m c">تحتاج 3 لاعبين على الأقل للبدء</p>'):'<p class="m c">بانتظار المضيف ليبدأ اللعبة...</p>'}
+  <details class="card"><summary>كيف تلعب؟</summary>
+  <p>يرمي كل لاعب النرد فيحصل على رقم من 1 إلى 6 (لاعبان كحد أقصى لكل رقم) ودور سري: مواطن أو سارق، وسارق واحد فقط.</p>
+  <p>في الليلة N يستيقظ أصحاب الرقم N ويرون هل سُرقت الجوهرة. السارق يسرقها في ليلته، فمن ينام قبله يراها موجودة ومن يأتي بعده يراها مسروقة.</p>
+  <p>بعد الليالي يستطيع السارق اختيار شريك؛ يعرف الشريك هوية السارق ورقم ليلته، ويعرف السارق رقم شريكه.</p>
+  <p>في الصباح يصوّت الجميع. إن اتهمتم السارق فاز المواطنون. وإن اتهمتم غيره — حتى لو كان شريكه — أو تعادلت الأصوات، فاز السارق وشريكه.</p></details>`,
+  roll:()=>{
+    if(!V.rolled)return `<div class="c"><div class="big">🎲</div><h2>ارمِ النرد</h2><p class="m">سيظهر لك رقمك ودورك السري</p><button class="b" onclick="rollIt()">🎲 ارمِ</button></div>`;
+    if(Date.now()-anim<1250)return `<div class="c"><div class="big spin">🎲</div><h2>...</h2></div>`;
+    const t=V.role==='thief';
+    return `<div class="c"><div class="die">${V.num}</div><div class="role ${t?'r':'e'}">${t?'🦹 سارق':'🧑‍🌾 مواطن'}</div>
+    <p class="m">${t?'أنت من سيسرق الجوهرة... لا تدعهم يكتشفونك':'اكتشفوا السارق قبل أن يهرب بالجوهرة'}</p>
+    ${V.ready?`<p class="m">بانتظار الجميع (${V.rn}/${V.pl.length})</p>`:'<button class="b" onclick="send(\'ready\')">جاهز ✅</button>'}</div>`;
+  },
+  night:()=>{
+    const dots=[1,2,3,4,5,6].map(i=>`<i class="${i<V.night?'d':i===V.night?'a':''}">${i}</i>`).join('');
+    let b;
+    if(V.aw&&!V.ok){
+      const t=V.role==='thief';
+      b=`<div class="big">${t?'🦹':V.stolen?'🚨':'💎'}</div><h2 class="${t||V.stolen?'rb':'em'}">${t?'سرقتَ الجوهرة الآن!':V.stolen?'الجوهرة سُرقت!':'الجوهرة في مكانها'}</h2>
+      ${V.mates.length?`<p class="m">مستيقظ معك: <b class="mn">${V.mates.map(esc).join('، ')}</b></p>`:''}
+      <p class="m">تذكّر ما رأيته ثم عُد للنوم</p><button class="b" onclick="send('ok')">فهمت 😴</button>`;
+    }else b=`<div class="big">🌙</div><h2>الليلة ${V.night}</h2><p class="m">الجميع نائم...</p>`;
+    return `<div class="c"><div class="dots">${dots}</div>${b}${V.host?'<button class="b s" onclick="send(\'skip\')">⏭ تخطي الليلة (للمضيف)</button>':''}</div>`;
+  },
+  partner:()=>{
+    if(V.role==='thief'){
+      if(V.ps===0)return `<div class="c"><div class="big">🤝</div><h2>اختر شريكاً؟</h2><p class="m">سيعرف الشريك أنك السارق ورقم ليلتك، وستعرف أنت رقمه. إن اتهم الجميع شريكك بدلاً منك فزتما معاً.</p>${others().map(x=>`<button class="b g" onclick="send('pick','${x.id}')">${esc(x.n)}</button>`).join('')}<button class="b s" onclick="send('skip')">بدون شريك</button></div>`;
+      return `<div class="c"><div class="big">${V.pt?'🤝':'🕶'}</div><h2>${V.pt?'شريكك: '+esc(V.pt.n):'ستعمل وحدك'}</h2>${V.pt?`<p class="m">رقمه <b class="mn">${V.pt.num}</b></p>`:''}<button class="b" onclick="send('morning')">☀️ ابدأ الصباح</button></div>`;
+    }
+    if(V.ip)return `<div class="c"><div class="big">🤝</div><h2>أنت الشريك!</h2><p class="m">السارق: <b class="mn">${esc(V.ip.n)}</b><br>رقم ليلته: <b class="mn">${V.ip.night}</b></p><p class="m">ساعدوه على الفوز دون أن يُكشف أمركما</p></div>`;
+    return `<div class="c"><div class="big">🌙</div><h2>انتهت الليالي</h2><p class="m">السارق يتخذ قراره...</p></div>`;
+  },
+  vote:()=>`<div class="c"><div class="big">☀️</div><h2>حلّ الصباح</h2><p class="m">ناقشوا في ديسكورد ثم صوّتوا على السارق<br>صوّت ${V.vn}/${V.pl.length} — يمكنك تغيير صوتك حتى يكتمل التصويت</p>
+  ${V.ip?`<p class="m">🤝 أنت شريك السارق ${esc(V.ip.n)}</p>`:''}
+  ${others().map(x=>`<button class="b ${V.mv===x.id?'':'g'}" onclick="send('vote','${x.id}')">${V.mv===x.id?'✔ ':''}${esc(x.n)}</button>`).join('')}</div>`,
+  result:()=>{
+    const r=V.res,w=r.win==='citizens';
+    const rows=r.all.map(x=>`<div class="row"><span>${x.id===r.thief?'🦹':x.id===r.partner?'🤝':'🧑‍🌾'} <b>${esc(nm(x.id))}</b> <small class="m">#${x.num}</small></span><span class="m">← ${esc(nm(r.votes[x.id]))}</span></div>`).join('');
+    const why=r.acc?`اتهمتم ${esc(nm(r.acc))} — ${r.acc===r.thief?'وهو السارق فعلاً!':r.acc===r.partner?'لكنه شريك السارق وليس السارق!':'لكنه بريء!'}`:'تعادلت الأصوات ولم تتفقوا على أحد';
+    return `<div class="c"><div class="big">${w?'🎉':'🦹'}</div><h2 class="${w?'em':'rb'}">${w?'فاز المواطنون!':r.partner?'فاز السارق وشريكه!':'فاز السارق!'}</h2>
+    <p class="m">${why}<br>السارق: <b class="mn">${esc(nm(r.thief))}</b> — ليلته ${r.tn}</p>
+    <div class="card"><div class="row m"><small>اللاعب والرقم</small><small>صوّت لـ</small></div>${rows}</div>
+    ${V.host?'<button class="b" onclick="send(\'again\')">🔁 جولة جديدة</button>':'<p class="m">بانتظار المضيف لبدء جولة جديدة...</p>'}</div>`;
+  }
+};
+function render(){
+  if(!V){app.innerHTML=home();return}
+  app.innerHTML=(V.ph==='lobby'?'':bar())+R[V.ph]();
+}
+render();
 </script>
+</body>
+</html>
