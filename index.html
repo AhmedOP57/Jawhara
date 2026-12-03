@@ -1,0 +1,250 @@
+<title>سارق أم مواطن</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700&display=swap">
+<style>
+/* Layout: one narrow column; a two-tab switch between the player's secret card and the organiser's dealing table */
+:root{
+  --bg:#eef0f6; --surface:#ffffff; --ink:#1b1d2e; --muted:#5d6280; --line:#d6d9e6;
+  --accent:#3b45c9; --accent-ink:#ffffff; --thief:#c8323a; --citizen:#1f8a5b; --die:#fdfbf4;
+  --display:"Lalezar","Tajawal",system-ui,sans-serif; --body:"Tajawal",system-ui,sans-serif; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121423; --surface:#1c1f33; --ink:#eceefb; --muted:#9a9fc0; --line:#2f3352;
+  --accent:#7d86ff; --accent-ink:#0f1020; --thief:#ff6b72; --citizen:#4fd39a; --die:#262a45; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121423; --surface:#1c1f33; --ink:#eceefb; --muted:#9a9fc0; --line:#2f3352;
+  --accent:#7d86ff; --accent-ink:#0f1020; --thief:#ff6b72; --citizen:#4fd39a; --die:#262a45; color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+main{max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-weight:400;font-size:2.6rem;line-height:1.1;margin:0;text-wrap:balance}
+h1 span{color:var(--thief)}
+h2{font-family:var(--display);font-weight:400;font-size:1.5rem;margin:0}
+.lead{color:var(--muted);margin:4px 0 0}
+.tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px}
+.tabs button{flex:1;background:transparent;color:var(--ink);border:0}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-weight:700;font-size:.95rem}
+textarea,input[type=number],input[type=text],input[type=url]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:150px;resize:vertical}
+#codeInput{font-family:var(--mono);font-size:1.8rem;letter-spacing:.25em;text-align:center;text-transform:uppercase}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.row>div{flex:1 1 140px;min-width:0}
+.check{display:flex;gap:8px;align-items:center;font-weight:500}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.small{padding:6px 12px;font-size:.9rem}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.note{font-size:.9rem;color:var(--muted);margin:0}
+.msg{font-weight:700;margin:0;min-height:1.6em}
+.msg.err{color:var(--thief)}
+.card{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 16px;border-radius:14px;border:2px dashed var(--line)}
+.die{width:110px;height:110px;border-radius:22px;background:var(--die);border:2px solid var(--ink);display:grid;place-items:center;
+  font-family:var(--display);font-size:3.4rem;line-height:1;box-shadow:0 6px 0 var(--ink);font-variant-numeric:tabular-nums}
+.die.rolling{animation:roll .6s ease-out}
+@keyframes roll{0%{transform:rotate(-200deg) scale(.4)}70%{transform:rotate(15deg) scale(1.08)}100%{transform:rotate(0) scale(1)}}
+.role{font-family:var(--display);font-size:2.2rem;line-height:1.2}
+.role.thief{color:var(--thief)} .role.citizen{color:var(--citizen)}
+.small-label{font-size:.85rem;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+td.code{font-family:var(--mono);font-size:1.15rem;letter-spacing:.12em;direction:ltr;text-align:right}
+.t{color:var(--thief);font-weight:700} .c{color:var(--citizen);font-weight:700}
+@media (prefers-reduced-motion: reduce){.die.rolling{animation:none}}
+</style>
+
+<main dir="rtl" lang="ar">
+  <header>
+    <h1>سارق <span>أم</span> مواطن؟</h1>
+    <p class="lead">المنظّم يوزّع الأدوار ويرسل لكل لاعب كوده السري. كل لاعب يكتب كوده هنا ويشوف رقمه ودوره هو فقط.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tabPlayer" aria-selected="true" aria-controls="playerPanel">أنا لاعب</button>
+    <button type="button" role="tab" id="tabHost" aria-selected="false" aria-controls="hostPanel">أنا المنظّم</button>
+  </div>
+
+  <section class="panel" id="playerPanel" role="tabpanel" aria-labelledby="tabPlayer">
+    <div class="field">
+      <label for="codeInput">اكتب كودك السري</label>
+      <input type="text" id="codeInput" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••••" inputmode="text">
+    </div>
+    <button type="button" id="revealBtn">ارمِ النرد واكشف دوري</button>
+    <p class="msg" id="playerMsg" aria-live="polite"></p>
+    <div class="card" id="card" hidden>
+      <span class="small-label">رقم النرد</span>
+      <div class="die" id="die"></div>
+      <span class="small-label">دورك</span>
+      <div class="role" id="role"></div>
+      <button type="button" class="ghost" id="hideBtn">إخفاء</button>
+    </div>
+    <p class="note">تأكد أن لا أحد يشوف شاشتك قبل الكشف.</p>
+  </section>
+
+  <section class="panel" id="hostPanel" role="tabpanel" aria-labelledby="tabHost" hidden>
+    <h2>توزيع الأدوار</h2>
+    <div class="field">
+      <label for="namesInput">أسماء اللاعبين (كل اسم في سطر)</label>
+      <textarea id="namesInput" placeholder="أحمد&#10;ياسين&#10;محمد&#10;سفيان"></textarea>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="thievesInput">عدد السرّاق</label>
+        <input type="number" id="thievesInput" min="1" value="1">
+      </div>
+      <div><label class="check" for="uniqueInput"><input type="checkbox" id="uniqueInput" checked> بدون تكرار أرقام النرد</label></div>
+    </div>
+    <div class="field">
+      <label for="siteInput">رابط الموقع (اختياري، يُضاف لرسالة كل لاعب)</label>
+      <input type="url" id="siteInput" placeholder="https://..." dir="ltr">
+    </div>
+    <button type="button" id="dealBtn">وزّع الأدوار</button>
+    <p class="msg" id="hostMsg" aria-live="polite"></p>
+    <div id="dealWrap" hidden style="display:flex;flex-direction:column;gap:10px">
+      <p class="note">أرسل لكل لاعب رسالته في الخاص على ديسكورد. الأدوار مخفية هنا حتى تختار كشفها.</p>
+      <label class="check" for="showRoles"><input type="checkbox" id="showRoles"> اكشف كل الأدوار (نهاية الجولة)</label>
+      <div class="tablewrap"><table id="dealTable"></table></div>
+    </div>
+  </section>
+
+  <p class="note">كل شيء يحدث داخل هذه الصفحة: لا حسابات ولا سيرفر. الكود نفسه يحمل الدور مشفّرًا، فلا أحد يعرف دور غيره بدون كوده.</p>
+</main>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+    set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+
+  /* ---- code format: 6 chars of Crockford base32 = 30 bits
+     [salt 14 bits][encrypted payload 6 bits: dice-1 (5) + thief (1)][check 10 bits] */
+  const ALPH = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  function mix(x){ x=x>>>0; x^=x>>>16; x=Math.imul(x,0x7feb352d); x^=x>>>15; x=Math.imul(x,0x846ca68b); x^=x>>>16; return x>>>0; }
+  function rnd(n){ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; }
+  function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=rnd(i+1); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+
+  function encode(dice, thief){
+    const salt = rnd(1<<14);
+    const payload = ((dice-1)<<1) | (thief?1:0);
+    const enc = (payload ^ mix(salt*2654435761 + 0x5a17)) & 0x3f;
+    const check = mix((salt<<6 | payload) ^ 0x9e3779b9) & 0x3ff;
+    let v = salt*65536 + enc*1024 + check, s = "";
+    for(let i=0;i<6;i++){ s = ALPH[v & 31] + s; v = Math.floor(v/32); }
+    return s;
+  }
+  function normalize(s){
+    return s.toUpperCase().replace(/[\s-]/g,"").replace(/O/g,"0").replace(/[IL]/g,"1").replace(/U/g,"V");
+  }
+  function decode(raw){
+    const s = normalize(raw);
+    if(!/^[0-9A-HJKMNP-TV-Z]{6}$/.test(s)) return null;
+    let v = 0; for(const ch of s) v = v*32 + ALPH.indexOf(ch);
+    const check = v & 0x3ff, enc = Math.floor(v/1024) & 0x3f, salt = Math.floor(v/65536);
+    const payload = (enc ^ mix(salt*2654435761 + 0x5a17)) & 0x3f;
+    if((mix((salt<<6 | payload) ^ 0x9e3779b9) & 0x3ff) !== check) return null;
+    const dice = (payload>>1)+1;
+    if(dice>30) return null;
+    return { dice, thief: (payload & 1) === 1 };
+  }
+
+  /* ---- tabs ---- */
+  function showTab(host){
+    $("tabHost").setAttribute("aria-selected", String(host));
+    $("tabPlayer").setAttribute("aria-selected", String(!host));
+    $("hostPanel").hidden = !host; $("playerPanel").hidden = host;
+  }
+  $("tabPlayer").addEventListener("click",()=>showTab(false));
+  $("tabHost").addEventListener("click",()=>showTab(true));
+
+  /* ---- player ---- */
+  function hideCard(){ $("card").hidden = true; }
+  function reveal(){
+    const msg = $("playerMsg");
+    const r = decode($("codeInput").value);
+    if(!r){ msg.className="msg err"; msg.textContent="الكود غير صحيح. تأكد من الحروف وجرّب مرة ثانية."; hideCard(); return; }
+    msg.className="msg"; msg.textContent="";
+    $("die").textContent = String(r.dice);
+    const role = $("role");
+    role.textContent = r.thief ? "أنت السارق" : "أنت مواطن";
+    role.className = "role " + (r.thief ? "thief" : "citizen");
+    $("card").hidden = false;
+    const d=$("die"); d.classList.remove("rolling"); void d.offsetWidth; d.classList.add("rolling");
+  }
+  $("revealBtn").addEventListener("click", reveal);
+  $("codeInput").addEventListener("keydown", e=>{ if(e.key==="Enter") reveal(); });
+  $("codeInput").addEventListener("input", ()=>{ hideCard(); $("playerMsg").textContent=""; });
+  $("hideBtn").addEventListener("click", ()=>{ hideCard(); $("codeInput").value=""; });
+
+  /* ---- host ---- */
+  let deal = [];
+  function copyText(text, btn){
+    const done = ()=>{ const o=btn.textContent; btn.textContent="تم النسخ"; setTimeout(()=>btn.textContent=o,1500); };
+    const fallback = ()=>{ const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }catch(e){} ta.remove(); };
+    try{ navigator.clipboard.writeText(text).then(done, fallback); }catch(e){ fallback(); }
+  }
+  function message(p){
+    const site = $("siteInput").value.trim();
+    return p.name + "، كودك السري في لعبة سارق أم مواطن: " + p.code + (site ? "\n" + site : "");
+  }
+  function renderDeal(){
+    const t = $("dealTable"); t.textContent = "";
+    $("dealWrap").hidden = !deal.length;
+    $("dealWrap").style.display = deal.length ? "flex" : "none";
+    if(!deal.length) return;
+    const show = $("showRoles").checked;
+    const head = t.insertRow();
+    ["الاسم","الكود"].concat(show?["النرد","الدور"]:[]).concat([""]).forEach(h=>{ const th=document.createElement("th"); th.textContent=h; head.appendChild(th); });
+    const rows = show ? deal.slice().sort((a,b)=>a.dice-b.dice) : deal;
+    rows.forEach(p=>{
+      const tr=t.insertRow();
+      tr.insertCell().textContent=p.name;
+      const c=tr.insertCell(); c.textContent=p.code; c.className="code";
+      if(show){
+        tr.insertCell().textContent=String(p.dice);
+        const r=tr.insertCell(); r.textContent=p.thief?"سارق":"مواطن"; r.className=p.thief?"t":"c";
+      }
+      const b=document.createElement("button"); b.type="button"; b.className="small"; b.textContent="انسخ الرسالة";
+      b.addEventListener("click",()=>copyText(message(p),b));
+      tr.insertCell().appendChild(b);
+    });
+  }
+  $("showRoles").addEventListener("change", renderDeal);
+  $("dealBtn").addEventListener("click",()=>{
+    const names = [...new Set($("namesInput").value.split("\n").map(s=>s.trim()).filter(Boolean))];
+    const msg = $("hostMsg"); msg.className="msg err";
+    if(names.length < 2){ msg.textContent="اكتب اسمين على الأقل."; return; }
+    if(names.length > 30){ msg.textContent="الحد الأقصى 30 لاعب."; return; }
+    const thieves = parseInt($("thievesInput").value,10);
+    if(!(thieves>=1 && thieves<names.length)){ msg.textContent="عدد السرّاق لازم يكون من 1 إلى " + (names.length-1) + "."; return; }
+    const n = names.length;
+    const nums = $("uniqueInput").checked ? shuffle(Array.from({length:n},(_,i)=>i+1)) : names.map(()=>rnd(n)+1);
+    const thiefIdx = new Set(shuffle(names.map((_,i)=>i)).slice(0,thieves));
+    const used = new Set();
+    deal = names.map((name,i)=>{
+      const thief = thiefIdx.has(i); let code;
+      do{ code = encode(nums[i], thief); }while(used.has(code));
+      used.add(code);
+      return { name, dice:nums[i], thief, code };
+    });
+    store.set("names", names.join("\n")); store.set("site", $("siteInput").value.trim());
+    $("showRoles").checked = false;
+    msg.className="msg"; msg.textContent="تم التوزيع. انسخ رسالة كل لاعب وأرسلها له في الخاص.";
+    renderDeal();
+  });
+
+  const savedNames = store.get("names"); if(savedNames) $("namesInput").value = savedNames;
+  const savedSite = store.get("site"); if(savedSite) $("siteInput").value = savedSite;
+  const h = (location.hash||"").slice(1);
+  if(/^[0-9A-Za-z]{6}$/.test(h)) $("codeInput").value = h.toUpperCase();
+  renderDeal();
+})();
+</script>
