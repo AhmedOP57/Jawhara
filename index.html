@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سارق الجوهرة</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='4,24 60,24 32,59' fill='%23b01444'/%3E%3Cpolygon points='4,24 26,24 32,59' fill='%23d12358'/%3E%3Cpolygon points='26,24 38,24 32,59' fill='%23ff4d79'/%3E%3Cpolygon points='18,8 46,8 60,24 4,24' fill='%23ff7b9c'/%3E%3Cpolygon points='18,8 32,8 26,24 4,24' fill='%23ffa8bf'/%3E%3Cpolygon points='32,8 46,8 60,24 38,24' fill='%23ff6a8f'/%3E%3Cpolygon points='22,11 28,11 24,17' fill='%23fff' opacity='.7'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='4,24 60,24 32,59' fill='%231a4fb0'/%3E%3Cpolygon points='4,24 26,24 32,59' fill='%232a6fd6'/%3E%3Cpolygon points='26,24 38,24 32,59' fill='%234d9bff'/%3E%3Cpolygon points='18,8 46,8 60,24 4,24' fill='%237bb8ff'/%3E%3Cpolygon points='18,8 32,8 26,24 4,24' fill='%23a8d2ff'/%3E%3Cpolygon points='32,8 46,8 60,24 38,24' fill='%236aaaff'/%3E%3Cpolygon points='22,11 28,11 24,17' fill='%23fff' opacity='.7'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0a1124">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -71,7 +71,7 @@ details p{margin:.5em 0;color:var(--mt);font-size:15px}
 </style>
 </head>
 <body>
-<div id="app"></div><div id="t"></div><button id="chb" aria-label="الشات السري" onclick="chToggle()">💬<i id="chn"></i></button><section id="chp" aria-label="شات السارق وشريكه"><div id="chh"><div><span id="cht">🤝 الشات السري</span><small>لا يراه غيركما</small></div><button onclick="chToggle()" aria-label="إغلاق">✕</button></div><div id="chm" aria-live="polite"></div><form id="chf" onsubmit="return chSend()"><input id="chi" maxlength="200" placeholder="اكتب رسالة..." autocomplete="off"><button class="b" type="submit">إرسال</button></form></section><button id="mu" aria-label="الصوت" onclick="toggleMute()"></button><button id="mm" aria-label="الموسيقى" onclick="toggleMusic()"></button>
+<div id="app"></div><div id="t"></div><button id="chb" aria-label="الشات السري" onclick="chToggle()">💬<i id="chn"></i></button><section id="chp" aria-label="شات السارق وشريكه"><div id="chh"><div><span id="cht">🤝 الشات السري</span><small>لا يراه غيركما · ⏳ <span id="chs"></span>ث</small></div><button onclick="chToggle()" aria-label="إغلاق">✕</button></div><div id="chm" aria-live="polite"></div><form id="chf" onsubmit="return chSend()"><input id="chi" maxlength="200" placeholder="اكتب رسالة..." autocomplete="off"><button class="b" type="submit">إرسال</button></form></section><button id="mu" aria-label="الصوت" onclick="toggleMute()"></button><button id="mm" aria-label="الموسيقى" onclick="toggleMusic()"></button>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -320,8 +320,16 @@ function cues(o,n){
 function setView(n){
   const o=V;
   if(n&&n.ph==='vote'){n.end=Date.now()+(n.left||0);n.open=n.left<=0||!!(o&&o.ph==='vote'&&o.open)}
+  if(n){n.cend=Date.now()+(n.cl||0);if(o&&o.chx&&o.rd===n.rd)n.chx=1;if(n.chx)n.cm=0}
   V=n;try{cues(o,n)}catch(e){}trackResult();render()
 }
+/* الشات السري ينتهي بعد 30 ثانية من اختيار الشريك */
+setInterval(()=>{
+  if(!V||!V.cm)return;
+  const s=Math.ceil((V.cend-Date.now())/1000);
+  if(s<=0){V.cm=0;V.chx=1;chRender();toast('⌛ انتهى وقت الشات السري')}
+  else{const e=$('#chs');if(e)e.textContent=s}
+},500);
 const fmt=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 /* عدّاد النقاش الصباحي: عند انتهائه يُفتح التصويت ويُصدر جرساً */
 setInterval(()=>{
@@ -439,7 +447,7 @@ const P=id=>G.players.find(x=>x.id===id),awake=()=>G.players.filter(x=>x.num===G
 function start(){
   const n=G.players.length,pool=shuf(Array.from({length:G.max*2},(_,i)=>i/2+1|0)).slice(0,n),th=Math.random()*n|0;
   G.players.forEach((p,i)=>{p.num=pool[i];p.role=i===th?'thief':'citizen';p.rolled=p.ready=0});
-  G.thief=G.players[th].id;G.tn=G.players[th].num;G.partner=undefined;G.votes={};G.ok={};G.round++;G.pts={};G.chat=[];G.phase='roll';
+  G.thief=G.players[th].id;G.tn=G.players[th].num;G.partner=undefined;G.votes={};G.ok={};G.round++;G.pts={};G.chat=[];G.chend=0;clearTimeout(G.ct);G.phase='roll';
 }
 function nextNight(){
   clearTimeout(G.tm);G.ok={};G.night++;
@@ -461,16 +469,26 @@ function finish(){
 }
 function kickPlayer(id){
   const p=P(id);if(!p||id===G.host)return;
-  const c=p.conn;G.banned[id]=1;G.players=G.players.filter(x=>x!==p);delete G.score[id];
+  const c=p.conn,ph=G.phase,wn=p.num;
+  G.banned[id]=1;G.players=G.players.filter(x=>x!==p);delete G.score[id];
   if(c)try{c.send({t:'kicked'});setTimeout(()=>{try{c.close()}catch(e){}},300)}catch(e){}
-  /* الطرد أثناء الجولة يلغيها ويعيد الجميع إلى الردهة حتى لا تنكسر قواعد اللعبة */
-  if(G.phase!=='lobby'){clearTimeout(G.tm);G.phase='lobby';G.partner=undefined;G.votes={};G.ok={};G.night=0}
+  if(ph==='lobby')return;
+  /* لا تُلغى الجولة إلا إن طُرد السارق (لا تستمر اللعبة بدونه) أو نقص العدد عن 3 */
+  if(id===G.thief||G.players.length<3){clearTimeout(G.tm);clearTimeout(G.ct);G.phase='lobby';G.partner=undefined;G.votes={};G.ok={};G.night=0;G.chend=0;return}
+  if(G.partner===id)G.partner=null;
+  delete G.ok[id];
+  if(ph==='roll'){if(G.players.every(x=>x.ready)){G.phase='night';G.night=0;nextNight()}}
+  else if(ph==='night'){if(wn===G.night&&awake().every(x=>G.ok[x.id]))nextNight()}
+  else if(ph==='vote'){
+    Object.keys(G.votes).forEach(k=>{if(G.votes[k]===id)delete G.votes[k]});delete G.votes[id];
+    if(Date.now()>=G.vend-2000&&G.players.every(x=>G.votes[x.id]))finish();
+  }
 }
 function act(id,a,v){
   const p=P(id);if(!p)return;const H=id===G.host,ph=G.phase;
   if(a==='chat'){
     const t=String(v||'').trim().slice(0,200);
-    if(t&&G.partner&&ph!=='lobby'&&(id===G.thief||id===G.partner)){G.chat.push({id,t});if(G.chat.length>60)G.chat.shift();push()}
+    if(t&&G.partner&&ph!=='lobby'&&(id===G.thief||id===G.partner)&&Date.now()<G.chend+1500){G.chat.push({id,t});if(G.chat.length>60)G.chat.shift();push()}
     return;
   }
   if(a==='kick'){if(H&&ph!=='result'&&v!==id&&P(v)){kickPlayer(v);push()}return}
@@ -486,13 +504,13 @@ function act(id,a,v){
     if(a==='skip'&&H)nextNight();
     else if(a==='ok'&&p.num===G.night){G.ok[id]=1;if(awake().every(x=>G.ok[x.id]))nextNight()}
   }else if(ph==='partner'&&id===G.thief){
-    if(G.partner===undefined){if(a==='pick'&&v!==id&&P(v))G.partner=v;else if(a==='skip')G.partner=null}
+    if(G.partner===undefined){if(a==='pick'&&v!==id&&P(v)){G.partner=v;G.chend=Date.now()+30000;clearTimeout(G.ct);G.ct=setTimeout(()=>{if(G)push()},30100)}else if(a==='skip')G.partner=null}
     else if(a==='morning'){G.phase='vote';G.vend=Date.now()+G.disc*60000;clearTimeout(G.tm);G.tm=setTimeout(()=>{if(G&&G.phase==='vote')push()},G.disc*60000+100)}
   }else if(ph==='vote'){
     if(a==='skipd'&&H&&Date.now()<G.vend){G.vend=Date.now();clearTimeout(G.tm)}
     else if(a==='vote'&&P(v)&&Date.now()>=G.vend-2000){G.votes[id]=v;if(G.players.every(x=>G.votes[x.id]))finish()}
   }else if(ph==='result'&&a==='again'&&H){
-    clearTimeout(G.tm);G.players=G.players.filter(x=>x.conn||x.id===G.host);G.phase='lobby';G.partner=undefined;G.votes={};
+    clearTimeout(G.tm);clearTimeout(G.ct);G.players=G.players.filter(x=>x.conn||x.id===G.host);G.phase='lobby';G.partner=undefined;G.votes={};
   }
   push();
 }
@@ -515,7 +533,7 @@ function view(p){
     if(p.id===g.thief&&pa)v.pt={n:pa.name,num:pa.num};
     if(pa&&pa.id===p.id)v.ip={n:P(g.thief).name,night:g.tn};
   }
-  if(g.partner&&(p.id===g.thief||p.id===g.partner)){v.cm=1;v.ch=g.chat}
+  if(g.partner&&(p.id===g.thief||p.id===g.partner)&&g.chend>Date.now()){v.cm=1;v.ch=g.chat;v.cl=g.chend-Date.now()}
   if(ph==='vote'){v.left=Math.max(0,g.vend-Date.now());v.mv=g.votes[p.id];v.vn=Object.keys(g.votes).length}
   if(ph==='result')v.res={thief:g.thief,tn:g.tn,partner:g.partner||null,win:g.win,acc:g.accused,votes:g.votes,pts:g.pts,all:g.players.map(x=>({id:x.id,num:x.num}))};
   return v;
@@ -530,11 +548,11 @@ const nm=id=>(V.pl.find(x=>x.id===id)||{}).n||'—',others=()=>V.pl.filter(x=>x.
 function mk(){const n=$('#nm').value.trim();if(!n)return toast('اكتب اسمك أولاً');localStorage.nm=n;createRoom(n)}
 function jn(){const n=$('#nm').value.trim(),c=$('#cd').value.trim().toUpperCase();if(!n)return toast('اكتب اسمك أولاً');if(c.length!==5)return toast('الكود من 5 رموز');localStorage.nm=n;joinRoom(n,c)}
 function kk(id){
-  const msg=V.ph==='lobby'?'طرد '+nm(id)+' من الغرفة؟':'طرد '+nm(id)+'؟ ستُلغى الجولة الحالية ويعود الجميع إلى الردهة.';
+  const msg='طرد '+nm(id)+' من الغرفة؟'+(V.ph==='lobby'?'':' ستستمر الجولة مع باقي اللاعبين.');
   if(confirm(msg))send('kick',id);
 }
 const kbtn=id=>V.host&&id!==V.me?`<button class="b s kb" onclick="kk('${id}')">👢 طرد</button>`:'';
-const mgr=()=>V.host&&V.ph!=='lobby'&&V.ph!=='result'&&others().length?`<details class="card"><summary>👢 طرد لاعب (يلغي الجولة)</summary>${others().map(x=>`<div class="row"><span>${esc(x.n)}</span>${kbtn(x.id)}</div>`).join('')}</details>`:'';
+const mgr=()=>V.host&&V.ph!=='lobby'&&V.ph!=='result'&&others().length?`<details class="card"><summary>👢 طرد لاعب</summary>${others().map(x=>`<div class="row"><span>${esc(x.n)}</span>${kbtn(x.id)}</div>`).join('')}</details>`:'';
 function chToggle(){chOpen=!chOpen;chRender();if(chOpen)setTimeout(()=>{const i=$('#chi');i&&i.focus()},60)}
 function chSend(){const i=$('#chi'),t=i.value.trim();if(t){send('chat',t);i.value=''}i.focus();return false}
 function chRender(){
@@ -542,6 +560,7 @@ function chRender(){
   b.style.display=on?'block':'none';
   if(!on){pn.style.display='none';chOpen=0;chSeen=chLen=0;return}
   const ch=V.ch||[],other=V.pt?V.pt.n:V.ip?V.ip.n:'';
+  $('#chs').textContent=Math.max(0,Math.ceil((V.cend-Date.now())/1000));
   if(ch.length<chSeen)chSeen=0;
   if(ch.length>chLen&&ch[ch.length-1].id!==V.me&&!chOpen)sfx('vote');
   chLen=ch.length;if(chOpen)chSeen=ch.length;
