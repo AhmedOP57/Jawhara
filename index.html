@@ -314,6 +314,7 @@ function cues(o,n){
   }
   if((n.pt&&!o.pt)||(n.ip&&!o.ip))sfx('deal');
   if(n.ph==='lobby'&&o.ph==='lobby'){if(n.pl.length>o.pl.length)sfx('join');else if(n.pl.length<o.pl.length)sfx('leave')}
+  if(n.ph==='vote'&&o.ph==='vote'&&n.rt&&!o.rt){sfx('alarm');toast('⚖️ تعادل! أُعيد التصويت بين المتعادلين')}
   if(n.ph==='vote'&&o.ph==='vote'&&!o.open&&n.open){sfx('bell');toast('🔔 حان وقت التصويت!')}
   if(n.ph==='vote'&&o.ph==='vote'&&n.open&&n.mv&&n.mv!==o.mv)sfx('vote');
 }
@@ -447,20 +448,29 @@ const P=id=>G.players.find(x=>x.id===id),awake=()=>G.players.filter(x=>x.num===G
 function start(){
   const n=G.players.length,pool=shuf(Array.from({length:G.max*2},(_,i)=>i/2+1|0)).slice(0,n),th=Math.random()*n|0;
   G.players.forEach((p,i)=>{p.num=pool[i];p.role=i===th?'thief':'citizen';p.rolled=p.ready=0});
-  G.thief=G.players[th].id;G.tn=G.players[th].num;G.partner=undefined;G.votes={};G.ok={};G.round++;G.pts={};G.chat=[];G.chend=0;clearTimeout(G.ct);G.phase='roll';
+  G.thief=G.players[th].id;G.tn=G.players[th].num;G.partner=undefined;G.votes={};G.ok={};G.round++;G.pts={};G.chat=[];G.rt=null;G.rvotes={};G.chend=0;clearTimeout(G.ct);G.phase='roll';
 }
 function nextNight(){
   clearTimeout(G.tm);G.ok={};G.night++;
   if(G.night>G.max){G.phase='partner';G.partner=undefined;return}
   if(!awake().length)G.tm=setTimeout(()=>{nextNight();push()},3500+Math.random()*2000);
 }
-function finish(){
-  const t={};G.players.forEach(x=>{const v=G.votes[x.id];t[v]=(t[v]||0)+1});
-  const m=Math.max(...Object.values(t)),top=Object.keys(t).filter(k=>t[k]===m);
-  G.accused=top.length===1?top[0]:null;
+/* التعادل: يُعاد التصويت مرة واحدة بين المتعادلين فقط، ولا يصوّت المتعادلون */
+const tally=(vs,vo)=>{const t={};vo.forEach(x=>{const v=vs[x.id];t[v]=(t[v]||0)+1});const m=Math.max(...Object.values(t));return Object.keys(t).filter(k=>t[k]===m)};
+const elig=()=>G.rt?G.players.filter(x=>!G.rt.includes(x.id)):G.players;
+const voteDone=()=>elig().every(x=>(G.rt?G.rvotes:G.votes)[x.id]);
+function finish(tie){
+  if(tie)G.accused=null;
+  else if(G.rt){const top=tally(G.rvotes,elig());G.accused=top.length===1?top[0]:null}
+  else{
+    const top=tally(G.votes,G.players);
+    if(top.length>1&&G.players.some(x=>!top.includes(x.id))){G.rt=top;G.rvotes={};return}
+    G.accused=top.length===1?top[0]:null;
+  }
   G.win=G.accused===G.thief?'citizens':'thief';G.phase='result';
   /* النقاط: مشاركة +2، التصويت للسارق الحقيقي +5، فوز المواطنين +10، فوز السارق +20 وشريكه +15 */
   G.pts={};G.players.forEach(x=>{
+    if(G.votes[x.id]===x.id){G.pts[x.id]=0;return}
     const th=x.id===G.thief,pa=x.id===G.partner;let s=2;
     if(!th&&!pa&&G.votes[x.id]===G.thief)s+=5;
     if(G.win==='citizens'){if(!th&&!pa)s+=10}else if(th)s+=20;else if(pa)s+=15;
@@ -481,7 +491,11 @@ function kickPlayer(id){
   else if(ph==='night'){if(wn===G.night&&awake().every(x=>G.ok[x.id]))nextNight()}
   else if(ph==='vote'){
     Object.keys(G.votes).forEach(k=>{if(G.votes[k]===id)delete G.votes[k]});delete G.votes[id];
-    if(Date.now()>=G.vend-2000&&G.players.every(x=>G.votes[x.id]))finish();
+    if(G.rt){
+      delete G.rvotes[id];Object.keys(G.rvotes).forEach(k=>{if(G.rvotes[k]===id)delete G.rvotes[k]});
+      if(G.rt.includes(id)){G.rt=G.rt.filter(k=>k!==id);if(G.rt.length<2){finish(true);return}}
+    }
+    if(Date.now()>=G.vend-2000&&voteDone())finish();
   }
 }
 function act(id,a,v){
@@ -506,10 +520,13 @@ function act(id,a,v){
     else if(a==='ok'&&p.num===G.night){G.ok[id]=1;if(awake().every(x=>G.ok[x.id]))nextNight()}
   }else if(ph==='partner'&&id===G.thief){
     if(G.partner===undefined){if(a==='pick'&&v!==id&&P(v)){G.partner=v;G.chend=Date.now()+30000;clearTimeout(G.ct);G.ct=setTimeout(()=>{if(G)push()},30100)}else if(a==='skip')G.partner=null}
-    else if(a==='morning'){G.phase='vote';G.vend=Date.now()+G.disc*60000;clearTimeout(G.tm);G.tm=setTimeout(()=>{if(G&&G.phase==='vote')push()},G.disc*60000+100)}
+    else if(a==='morning'){G.phase='vote';G.rt=null;G.rvotes={};G.vend=Date.now()+G.disc*60000;clearTimeout(G.tm);G.tm=setTimeout(()=>{if(G&&G.phase==='vote')push()},G.disc*60000+100)}
   }else if(ph==='vote'){
     if(a==='skipd'&&H&&Date.now()<G.vend){G.vend=Date.now();clearTimeout(G.tm)}
-    else if(a==='vote'&&P(v)&&Date.now()>=G.vend-2000){G.votes[id]=v;if(G.players.every(x=>G.votes[x.id]))finish()}
+    else if(a==='vote'&&P(v)&&Date.now()>=G.vend-2000){
+      if(G.rt){if(!G.rt.includes(id)&&G.rt.includes(v)){G.rvotes[id]=v;if(voteDone())finish()}}
+      else{G.votes[id]=v;if(voteDone())finish()}
+    }
   }else if(ph==='result'&&a==='again'&&H){
     clearTimeout(G.tm);clearTimeout(G.ct);G.players=G.players.filter(x=>x.conn||x.id===G.host);G.phase='lobby';G.partner=undefined;G.votes={};
   }
@@ -535,8 +552,12 @@ function view(p){
     if(pa&&pa.id===p.id)v.ip={n:P(g.thief).name,night:g.tn};
   }
   if(g.partner&&(p.id===g.thief||p.id===g.partner)&&g.chend>Date.now()){v.cm=1;v.ch=g.chat;v.cl=g.chend-Date.now()}
-  if(ph==='vote'){v.left=Math.max(0,g.vend-Date.now());v.mv=g.votes[p.id];v.vn=Object.keys(g.votes).length}
-  if(ph==='result')v.res={thief:g.thief,tn:g.tn,partner:g.partner||null,win:g.win,acc:g.accused,votes:g.votes,pts:g.pts,all:g.players.map(x=>({id:x.id,num:x.num}))};
+  if(ph==='vote'){
+    v.left=Math.max(0,g.vend-Date.now());v.rt=g.rt?g.rt.slice():null;
+    v.canv=!g.rt||!g.rt.includes(p.id);v.vt=elig().length;
+    v.mv=(g.rt?g.rvotes:g.votes)[p.id];v.vn=Object.keys(g.rt?g.rvotes:g.votes).length;
+  }
+  if(ph==='result')v.res={thief:g.thief,tn:g.tn,partner:g.partner||null,win:g.win,acc:g.accused,votes:g.votes,rt:g.rt||null,rv:g.rvotes||{},pts:g.pts,all:g.players.map(x=>({id:x.id,num:x.num}))};
   return v;
 }
 function push(){
@@ -608,7 +629,8 @@ const R={
   <p>في الليلة N يستيقظ أصحاب الرقم N ويرون هل سُرقت الجوهرة. السارق يسرقها في ليلته، فمن ينام قبله يراها موجودة ومن يأتي بعده يراها مسروقة.</p>
   <p>إن كان الخيار مفعّلاً وشاركك السارق ليلته فستعرف أنه هو.</p>
   <p>بعد الليالي يستطيع السارق اختيار شريك؛ يعرف الشريك هوية السارق ورقم ليلته، ويعرف السارق رقم شريكه.</p>
-  <p>في الصباح يناقش الجميع مدة يحددها المضيف، ثم يُصدر الجرس إشارة التصويت ويصوّت الجميع (ويحق لك التصويت لنفسك). إن اتهمتم السارق فاز المواطنون. وإن اتهمتم غيره — حتى لو كان شريكه — أو تعادلت الأصوات، فاز السارق وشريكه.</p>
+  <p>في الصباح يناقش الجميع مدة يحددها المضيف، ثم يُصدر الجرس إشارة التصويت ويصوّت الجميع (ويحق لك التصويت لنفسك). إن اتهمتم السارق فاز المواطنون. وإن اتهمتم غيره — حتى لو كان شريكه — أو تعادلت الأصوات، فاز السارق وشريكه. وإن تعادل لاعبان أو أكثر يُعاد التصويت مرة واحدة بينهم فقط، ولا يصوّت المتعادلون بل بقية اللاعبين؛ فإن تعادلوا ثانية فاز السارق.</p>
+  <p>من يصوّت لنفسه لا يحصل على أي نقاط في الجولة (حتى لو فاز).</p>
   <p>النقاط: مشاركة +2، التصويت للسارق الحقيقي +5، فوز المواطنين +10، فوز السارق +20 وشريكه +15. نقاطك تتحول إلى خبرة (XP) تُحفظ على جهازك وترفع مستواك.</p></details>`,
   roll:()=>{
     if(!V.rolled)return `<div class="c"><div class="big">🎲</div><h2>ارمِ النرد</h2><p class="m">سيظهر لك رقمك ودورك السري</p><button class="b" onclick="rollIt()">🎲 ارمِ</button></div>`;
@@ -643,13 +665,20 @@ const R={
     if(!V.open)return `<div class="c"><div class="big">☀️</div><h2>حلّ الصباح</h2><p class="m">ناقشوا في ديسكورد وتبادلوا الشكوك<br>سيُفتح التصويت عند انتهاء الوقت وسيدق الجرس</p>
     <div class="tm" id="vt">${fmt(Math.max(0,Math.ceil((V.end-Date.now())/1000)))}</div>${ip}
     ${V.host?'<button class="b s" onclick="send(\'skipd\')">⏭ فتح التصويت الآن (للمضيف)</button>':''}</div>`;
-    return `<div class="c"><div class="big">🗳</div><h2>حان وقت التصويت</h2><p class="m">صوّتوا على السارق<br>صوّت ${V.vn}/${V.pl.length} — يمكنك تغيير صوتك حتى يكتمل التصويت</p>${ip}
+    if(V.rt){
+      const nms=V.rt.map(i=>esc(nm(i))).join(' و ');
+      if(!V.canv)return `<div class="c"><div class="big">⚖️</div><h2>تعادلت الأصوات</h2><p class="m">أنت من المتعادلين (${nms}) فلا يحق لك التصويت<br>بانتظار بقية اللاعبين (${V.vn}/${V.vt})</p>${ip}</div>`;
+      return `<div class="c"><div class="big">⚖️</div><h2>إعادة التصويت</h2><p class="m">تعادل ${nms} — اختاروا السارق من بينهم<br>صوّت ${V.vn}/${V.vt} — يمكنك تغيير صوتك حتى يكتمل التصويت</p>${ip}
+      ${V.rt.map(id=>`<button class="b ${V.mv===id?'':'g'}" onclick="send('vote','${id}')">${V.mv===id?'✔ ':''}${esc(nm(id))}</button>`).join('')}</div>`;
+    }
+    return `<div class="c"><div class="big">🗳</div><h2>حان وقت التصويت</h2><p class="m">صوّتوا على السارق<br>صوّت ${V.vn}/${V.vt} — يمكنك تغيير صوتك حتى يكتمل التصويت</p>${ip}
     ${V.pl.map(x=>`<button class="b ${V.mv===x.id?'':'g'}" onclick="send('vote','${x.id}')">${V.mv===x.id?'✔ ':''}${esc(x.n)}${x.id===V.me?' (أنت)':''}</button>`).join('')}</div>`;
   },
   result:()=>{
     const r=V.res,w=r.win==='citizens';
-    const rows=r.all.map(x=>`<div class="row"><span>${x.id===r.thief?'🦹':x.id===r.partner?'🤝':'🧑‍🌾'} <b>${esc(nm(x.id))}</b> <small class="m">#${x.num}</small></span><span class="m">← ${esc(nm(r.votes[x.id]))}</span></div>`).join('');
-    const why=r.acc?`اتهمتم ${esc(nm(r.acc))} — ${r.acc===r.thief?'وهو السارق فعلاً!':r.acc===r.partner?'لكنه شريك السارق وليس السارق!':'لكنه بريء!'}`:'تعادلت الأصوات ولم تتفقوا على أحد';
+    const rows=r.all.map(x=>`<div class="row"><span>${x.id===r.thief?'🦹':x.id===r.partner?'🤝':'🧑‍🌾'} <b>${esc(nm(x.id))}</b> <small class="m">#${x.num}</small></span><span class="m">← ${esc(nm(r.votes[x.id]))}${r.votes[x.id]===x.id?' <small class="rb">بلا نقاط</small>':''}${r.rv&&r.rv[x.id]?` <small class="em">⟲ ${esc(nm(r.rv[x.id]))}</small>`:''}</span></div>`).join('');
+    const rtn=r.rt?`تعادل ${r.rt.map(i=>esc(nm(i))).join(' و ')} فأُعيد التصويت بينهما<br>`:'';
+    const why=rtn+(r.acc?`اتهمتم ${esc(nm(r.acc))} — ${r.acc===r.thief?'وهو السارق فعلاً!':r.acc===r.partner?'لكنه شريك السارق وليس السارق!':'لكنه بريء!'}`:(r.rt?'وتعادلت الأصوات مرة أخرى ولم تتفقوا على أحد':'تعادلت الأصوات ولم تتفقوا على أحد'));
     return `<div class="c"><div class="big">${w?'🎉':'🦹'}</div><h2 class="${w?'em':'rb'}">${w?'فاز المواطنون!':r.partner?'فاز السارق وشريكه!':'فاز السارق!'}</h2>
     <p class="m">${why}<br>السارق: <b class="mn">${esc(nm(r.thief))}</b> — ليلته ${r.tn}</p>
     <div class="card"><div class="row m"><small>اللاعب والرقم</small><small>صوّت لـ</small></div>${rows}</div>
