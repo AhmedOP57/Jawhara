@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سارق الجوهرة</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='4,24 60,24 32,59' fill='%23b01444'/%3E%3Cpolygon points='4,24 26,24 32,59' fill='%23d12358'/%3E%3Cpolygon points='26,24 38,24 32,59' fill='%23ff4d79'/%3E%3Cpolygon points='18,8 46,8 60,24 4,24' fill='%23ff7b9c'/%3E%3Cpolygon points='18,8 32,8 26,24 4,24' fill='%23ffa8bf'/%3E%3Cpolygon points='32,8 46,8 60,24 38,24' fill='%23ff6a8f'/%3E%3Cpolygon points='22,11 28,11 24,17' fill='%23fff' opacity='.7'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0a1124">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a1124;--cd:#121b38;--ln:#26335f;--mn:#f2e9d3;--rb:#e8365d;--em:#3ddc97;--mt:#8e9bc4;color-scheme:dark}
@@ -30,9 +32,14 @@ input:focus,.b:focus-visible{outline:2px solid var(--mn);outline-offset:2px}
 .die{width:120px;height:120px;margin:12px auto;border-radius:26px;background:var(--mn);color:var(--rb);font:900 76px/120px Tajawal;box-shadow:0 0 44px #e8365d55}
 .role{display:inline-block;padding:6px 22px;border-radius:99px;font-weight:900;font-size:22px;border:1px solid}
 .role.r{color:var(--rb);background:#e8365d22}.role.e{color:var(--em);background:#3ddc9722}
-.dots{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:6px}
 .dots i{font-style:normal;width:30px;height:30px;line-height:28px;border-radius:50%;background:var(--cd);border:1px solid var(--ln);font-size:13px}
 .dots .a{background:var(--mn);color:#14172b}.dots .d{opacity:.4}
+.b:disabled{opacity:.4;cursor:default}
+.stp{display:flex;align-items:center;gap:6px}
+.stp .b{width:auto;margin:0;padding:6px 12px;font-size:15px}
+.stp>b{min-width:24px;text-align:center;font-size:18px}
+.tm{font:900 60px/1.1 Tajawal,sans-serif;direction:ltr;margin:14px 0;color:var(--mn)}
 .spin{animation:sp .5s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
@@ -110,6 +117,7 @@ const SFX={
   deal:()=>{tn(262,0,.2,'triangle',.12);tn(392,.15,.3,'triangle',.12)},
   dawn:()=>[523,659,784,1047].forEach((f,i)=>tn(f,i*.14,.45,'triangle',.13)),
   vote:()=>tn(600,0,.12,'sine',.12,900),
+  bell:()=>{for(let r=0;r<3;r++){tn(988,r*.8,.7,'sine',.16);tn(1976,r*.8,.5,'sine',.07);tn(1319,r*.8+.18,.7,'sine',.14)}},
   win:()=>{[523,659,784,1047].forEach((f,i)=>tn(f,i*.13,.3,'triangle',.14));tn(1047,.55,.8,'triangle',.14);tn(784,.55,.8,'triangle',.1)},
   lose:()=>[392,349,311,262].forEach((f,i)=>tn(f,i*.22,.4,'sawtooth',.06)),
   lvl:()=>[523,659,784,1047,1319].forEach((f,i)=>tn(f,i*.09,.25,'square',.06))
@@ -306,9 +314,22 @@ function cues(o,n){
   }
   if((n.pt&&!o.pt)||(n.ip&&!o.ip))sfx('deal');
   if(n.ph==='lobby'&&o.ph==='lobby'){if(n.pl.length>o.pl.length)sfx('join');else if(n.pl.length<o.pl.length)sfx('leave')}
-  if(n.ph==='vote'&&o.ph==='vote'&&n.mv&&n.mv!==o.mv)sfx('vote');
+  if(n.ph==='vote'&&o.ph==='vote'&&!o.open&&n.open){sfx('bell');toast('🔔 حان وقت التصويت!')}
+  if(n.ph==='vote'&&o.ph==='vote'&&n.open&&n.mv&&n.mv!==o.mv)sfx('vote');
 }
-function setView(n){const o=V;V=n;try{cues(o,n)}catch(e){}trackResult();render()}
+function setView(n){
+  const o=V;
+  if(n&&n.ph==='vote'){n.end=Date.now()+(n.left||0);n.open=n.left<=0||!!(o&&o.ph==='vote'&&o.open)}
+  V=n;try{cues(o,n)}catch(e){}trackResult();render()
+}
+const fmt=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+/* عدّاد النقاش الصباحي: عند انتهائه يُفتح التصويت ويُصدر جرساً */
+setInterval(()=>{
+  if(!V||V.ph!=='vote'||V.open)return;
+  const s=Math.max(0,Math.ceil((V.end-Date.now())/1000)),e=$('#vt');
+  if(s<=0){V.open=true;sfx('bell');try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(x){}toast('🔔 حان وقت التصويت!');render()}
+  else if(e)e.textContent=fmt(s);
+},250);
 
 /* ---------- نظام التقدم (محفوظ على جهاز اللاعب) ---------- */
 const P0=()=>({xp:0,g:0,w:0,tg:0,tw:0,s:0,bs:0});
@@ -370,7 +391,7 @@ function createRoom(name){
   isHost=true;clearInterval(cbT);const code=rc();
   if(peer)peer.destroy();
   peer=new Peer('jthief-'+code);
-  peer.on('open',()=>{G={code,host:myId,players:[{id:myId,name,conn:null}],phase:'lobby',night:0,ok:{},votes:{},round:0,score:{},pts:{},banned:{},chat:[]};hostBeat();push()});
+  peer.on('open',()=>{G={code,host:myId,players:[{id:myId,name,conn:null}],phase:'lobby',max:6,disc:3,vend:0,night:0,ok:{},votes:{},round:0,score:{},pts:{},banned:{},chat:[]};hostBeat();push()});
   peer.on('error',e=>{if(e.type==='unavailable-id')createRoom(name);else toast('تعذر إنشاء الغرفة، تحقق من الاتصال')});
   peer.on('connection',c=>{c.on('data',d=>onMsg(c,d));c.on('close',()=>drop(c));c.on('error',()=>drop(c))});
 }
@@ -398,7 +419,7 @@ function onMsg(c,d){
     if(p)p.conn=c;
     else{
       if(G.phase!=='lobby'){c.send({t:'err',m:'اللعبة بدأت بالفعل'});return}
-      if(G.players.length>=12){c.send({t:'err',m:'الغرفة ممتلئة (12 لاعباً)'});return}
+      if(G.players.length>=Math.min(12,2*G.max)){c.send({t:'err',m:'الغرفة ممتلئة ('+Math.min(12,2*G.max)+' لاعباً)'});return}
       let n=String(d.name||'لاعب').slice(0,14),k=2,b=n;
       while(G.players.some(x=>x.name===n))n=b+' '+k++;
       G.players.push({id:d.pid,name:n,conn:c});
@@ -416,13 +437,13 @@ function send(a,v){if(isHost)act(myId,a,v);else hostConn&&hostConn.send({t:'act'
 /* ---------- منطق اللعبة (عند المضيف فقط) ---------- */
 const P=id=>G.players.find(x=>x.id===id),awake=()=>G.players.filter(x=>x.num===G.night);
 function start(){
-  const n=G.players.length,pool=shuf([1,1,2,2,3,3,4,4,5,5,6,6]).slice(0,n),th=Math.random()*n|0;
+  const n=G.players.length,pool=shuf(Array.from({length:G.max*2},(_,i)=>i/2+1|0)).slice(0,n),th=Math.random()*n|0;
   G.players.forEach((p,i)=>{p.num=pool[i];p.role=i===th?'thief':'citizen';p.rolled=p.ready=0});
   G.thief=G.players[th].id;G.tn=G.players[th].num;G.partner=undefined;G.votes={};G.ok={};G.round++;G.pts={};G.chat=[];G.phase='roll';
 }
 function nextNight(){
   clearTimeout(G.tm);G.ok={};G.night++;
-  if(G.night>6){G.phase='partner';G.partner=undefined;return}
+  if(G.night>G.max){G.phase='partner';G.partner=undefined;return}
   if(!awake().length)G.tm=setTimeout(()=>{nextNight();push()},3500+Math.random()*2000);
 }
 function finish(){
@@ -453,7 +474,11 @@ function act(id,a,v){
     return;
   }
   if(a==='kick'){if(H&&ph!=='result'&&v!==id&&P(v)){kickPlayer(v);push()}return}
-  if(ph==='lobby'){if(a==='start'&&H&&G.players.length>=3)start()}
+  if(ph==='lobby'){
+    if(a==='start'&&H&&G.players.length>=3)start();
+    else if(a==='max'&&H){const mn=Math.max(2,Math.ceil(G.players.length/2));G.max=Math.min(12,Math.max(mn,Math.round(+v)||G.max))}
+    else if(a==='disc'&&H&&[2,3,4,5].includes(+v))G.disc=+v;
+  }
   else if(ph==='roll'){
     if(a==='roll')p.rolled=1;
     if(a==='ready'&&p.rolled){p.ready=1;if(G.players.every(x=>x.ready)){G.phase='night';G.night=0;nextNight()}}
@@ -462,9 +487,10 @@ function act(id,a,v){
     else if(a==='ok'&&p.num===G.night){G.ok[id]=1;if(awake().every(x=>G.ok[x.id]))nextNight()}
   }else if(ph==='partner'&&id===G.thief){
     if(G.partner===undefined){if(a==='pick'&&v!==id&&P(v))G.partner=v;else if(a==='skip')G.partner=null}
-    else if(a==='morning')G.phase='vote';
+    else if(a==='morning'){G.phase='vote';G.vend=Date.now()+G.disc*60000;clearTimeout(G.tm);G.tm=setTimeout(()=>{if(G&&G.phase==='vote')push()},G.disc*60000+100)}
   }else if(ph==='vote'){
-    if(a==='vote'&&v!==id&&P(v)){G.votes[id]=v;if(G.players.every(x=>G.votes[x.id]))finish()}
+    if(a==='skipd'&&H&&Date.now()<G.vend){G.vend=Date.now();clearTimeout(G.tm)}
+    else if(a==='vote'&&P(v)&&Date.now()>=G.vend-2000){G.votes[id]=v;if(G.players.every(x=>G.votes[x.id]))finish()}
   }else if(ph==='result'&&a==='again'&&H){
     clearTimeout(G.tm);G.players=G.players.filter(x=>x.conn||x.id===G.host);G.phase='lobby';G.partner=undefined;G.votes={};
   }
@@ -473,7 +499,7 @@ function act(id,a,v){
 /* ما يراه كل لاعب فقط — لا يُرسل أي سر لغيره */
 function view(p){
   const g=G,ph=g.phase;
-  const v={ph,me:p.id,host:p.id===g.host,hid:g.host,code:g.code,rd:g.round,sc:Object.fromEntries(g.players.map(x=>[x.id,g.score[x.id]||0])),pl:g.players.map(x=>({id:x.id,n:x.name,on:x.id===g.host||!!x.conn}))};
+  const v={ph,max:g.max,dm:g.disc,me:p.id,host:p.id===g.host,hid:g.host,code:g.code,rd:g.round,sc:Object.fromEntries(g.players.map(x=>[x.id,g.score[x.id]||0])),pl:g.players.map(x=>({id:x.id,n:x.name,on:x.id===g.host||!!x.conn}))};
   if(ph==='lobby')return v;
   v.rolled=p.rolled;v.ready=p.ready;
   if(ph==='roll'){v.rn=g.players.filter(x=>x.ready).length;if(!p.rolled)return v}
@@ -490,7 +516,7 @@ function view(p){
     if(pa&&pa.id===p.id)v.ip={n:P(g.thief).name,night:g.tn};
   }
   if(g.partner&&(p.id===g.thief||p.id===g.partner)){v.cm=1;v.ch=g.chat}
-  if(ph==='vote'){v.mv=g.votes[p.id];v.vn=Object.keys(g.votes).length}
+  if(ph==='vote'){v.left=Math.max(0,g.vend-Date.now());v.mv=g.votes[p.id];v.vn=Object.keys(g.votes).length}
   if(ph==='result')v.res={thief:g.thief,tn:g.tn,partner:g.partner||null,win:g.win,acc:g.accused,votes:g.votes,pts:g.pts,all:g.players.map(x=>({id:x.id,num:x.num}))};
   return v;
 }
@@ -533,6 +559,13 @@ const home=()=>`<div class="big c">💎</div><h1>سارق الجوهرة</h1><p 
 <div class="card"><input id="nm" maxlength="14" placeholder="اسمك" value="${esc(localStorage.nm)}"><button class="b" onclick="mk()">إنشاء غرفة جديدة</button></div>
 <div class="card"><input id="cd" maxlength="5" placeholder="كود الغرفة" value="${esc(qp)}" style="letter-spacing:.3em;text-transform:uppercase"><button class="b g" onclick="jn()">الانضمام إلى غرفة</button></div>
 ${profCard()}`;
+const setg=()=>{
+  const cap=Math.min(12,2*V.max),mn=Math.max(2,Math.ceil(V.pl.length/2));
+  if(!V.host)return `<div class="card"><div class="row"><span>🎲 أقصى رقم للنرد</span><b>${V.max}</b></div><div class="row"><span>⏳ مدة النقاش صباحاً</span><b>${V.dm} دقائق</b></div></div>`;
+  return `<div class="card"><b>⚙️ إعدادات اللعبة</b>
+  <div class="row"><span>🎲 أقصى رقم للنرد<br><small class="m">تتسع الغرفة لـ ${cap} لاعباً</small></span><span class="stp"><button class="b g" aria-label="أنقص" onclick="send('max',${V.max-1})" ${V.max<=mn?'disabled':''}>−</button><b>${V.max}</b><button class="b g" aria-label="زِد" onclick="send('max',${V.max+1})" ${V.max>=12?'disabled':''}>+</button></span></div>
+  <div class="row"><span>⏳ مدة النقاش صباحاً<br><small class="m">بالدقائق قبل فتح التصويت</small></span><span class="stp">${[2,3,4,5].map(m=>`<button class="b ${V.dm===m?'':'g'}" onclick="send('disc',${m})">${m}</button>`).join('')}</span></div></div>`;
+};
 const info=()=>{
   let h=`رقمك <b>${V.num}</b> — ${V.role==='thief'?'🦹 سارق':'🧑‍🌾 مواطن'}`;
   if(V.memo!=null)h+=V.role==='thief'?'<br>سرقتَ الجوهرة في ليلتك':`<br>في ليلتك: ${V.memo?'🚨 الجوهرة سُرقت':'💎 الجوهرة كانت موجودة'}`;
@@ -544,14 +577,15 @@ const info=()=>{
 const bar=()=>`<div class="bar"><span>غرفة ${V.code}${V.rd?` · ⭐ ${V.sc[V.me]||0}`:''}</span><button class="b s" onclick="showInfo=!showInfo;render()">${showInfo?'🙈 إخفاء معلوماتي':'👁 معلوماتي'}</button></div>${showInfo&&V.num?info():''}${mgr()}`;
 const R={
   lobby:()=>`<div class="c"><div class="big">💎</div><h2>غرفة <span class="code">${V.code}</span></h2><button class="b g" onclick="cp()">📋 نسخ رابط الدعوة</button></div>
-  <div class="card"><b>اللاعبون (${V.pl.length}/12)</b>${V.pl.map(x=>`<div class="row"><span>${esc(x.n)}${x.id===V.hid?' 👑':''}${x.id===V.me?' (أنت)':''}</span><span>${kbtn(x.id)}<span class="${x.on?'em':'rb'}">●</span></span></div>`).join('')}</div>
+  <div class="card"><b>اللاعبون (${V.pl.length}/${Math.min(12,2*V.max)})</b>${V.pl.map(x=>`<div class="row"><span>${esc(x.n)}${x.id===V.hid?' 👑':''}${x.id===V.me?' (أنت)':''}</span><span>${kbtn(x.id)}<span class="${x.on?'em':'rb'}">●</span></span></div>`).join('')}</div>
+  ${setg()}
   ${V.host?(V.pl.length>=3?'<button class="b" onclick="send(\'start\')">ابدأ اللعبة</button>':'<p class="m c">تحتاج 3 لاعبين على الأقل للبدء</p>'):'<p class="m c">بانتظار المضيف ليبدأ اللعبة...</p>'}
   ${V.rd?board():''}
   <details class="card"><summary>كيف تلعب؟</summary>
-  <p>يرمي كل لاعب النرد فيحصل على رقم من 1 إلى 6 (لاعبان كحد أقصى لكل رقم) ودور سري: مواطن أو سارق، وسارق واحد فقط.</p>
+  <p>يرمي كل لاعب النرد فيحصل على رقم من 1 إلى ${V.max} (لاعبان كحد أقصى لكل رقم) ودور سري: مواطن أو سارق، وسارق واحد فقط.</p>
   <p>في الليلة N يستيقظ أصحاب الرقم N ويرون هل سُرقت الجوهرة. السارق يسرقها في ليلته، فمن ينام قبله يراها موجودة ومن يأتي بعده يراها مسروقة.</p>
   <p>بعد الليالي يستطيع السارق اختيار شريك؛ يعرف الشريك هوية السارق ورقم ليلته، ويعرف السارق رقم شريكه.</p>
-  <p>في الصباح يصوّت الجميع. إن اتهمتم السارق فاز المواطنون. وإن اتهمتم غيره — حتى لو كان شريكه — أو تعادلت الأصوات، فاز السارق وشريكه.</p>
+  <p>في الصباح يناقش الجميع مدة يحددها المضيف، ثم يُصدر الجرس إشارة التصويت ويصوّت الجميع (ويحق لك التصويت لنفسك). إن اتهمتم السارق فاز المواطنون. وإن اتهمتم غيره — حتى لو كان شريكه — أو تعادلت الأصوات، فاز السارق وشريكه.</p>
   <p>النقاط: مشاركة +2، التصويت للسارق الحقيقي +5، فوز المواطنين +10، فوز السارق +20 وشريكه +15. نقاطك تتحول إلى خبرة (XP) تُحفظ على جهازك وترفع مستواك.</p></details>`,
   roll:()=>{
     if(!V.rolled)return `<div class="c"><div class="big">🎲</div><h2>ارمِ النرد</h2><p class="m">سيظهر لك رقمك ودورك السري</p><button class="b" onclick="rollIt()">🎲 ارمِ</button></div>`;
@@ -562,7 +596,7 @@ const R={
     ${V.ready?`<p class="m">بانتظار الجميع (${V.rn}/${V.pl.length})</p>`:'<button class="b" onclick="send(\'ready\')">جاهز ✅</button>'}</div>`;
   },
   night:()=>{
-    const dots=[1,2,3,4,5,6].map(i=>`<i class="${i<V.night?'d':i===V.night?'a':''}">${i}</i>`).join('');
+    const dots=Array.from({length:V.max},(_,i)=>i+1).map(i=>`<i class="${i<V.night?'d':i===V.night?'a':''}">${i}</i>`).join('');
     let b;
     if(V.aw&&!V.ok){
       const t=V.role==='thief';
@@ -580,9 +614,14 @@ const R={
     if(V.ip)return `<div class="c"><div class="big">🤝</div><h2>أنت الشريك!</h2><p class="m">السارق: <b class="mn">${esc(V.ip.n)}</b><br>رقم ليلته: <b class="mn">${V.ip.night}</b></p><p class="m">ساعدوه على الفوز دون أن يُكشف أمركما</p></div>`;
     return `<div class="c"><div class="big">🌙</div><h2>انتهت الليالي</h2><p class="m">السارق يتخذ قراره...</p></div>`;
   },
-  vote:()=>`<div class="c"><div class="big">☀️</div><h2>حلّ الصباح</h2><p class="m">ناقشوا في ديسكورد ثم صوّتوا على السارق<br>صوّت ${V.vn}/${V.pl.length} — يمكنك تغيير صوتك حتى يكتمل التصويت</p>
-  ${V.ip?`<p class="m">🤝 أنت شريك السارق ${esc(V.ip.n)}</p>`:''}
-  ${others().map(x=>`<button class="b ${V.mv===x.id?'':'g'}" onclick="send('vote','${x.id}')">${V.mv===x.id?'✔ ':''}${esc(x.n)}</button>`).join('')}</div>`,
+  vote:()=>{
+    const ip=V.ip?`<p class="m">🤝 أنت شريك السارق ${esc(V.ip.n)}</p>`:'';
+    if(!V.open)return `<div class="c"><div class="big">☀️</div><h2>حلّ الصباح</h2><p class="m">ناقشوا في ديسكورد وتبادلوا الشكوك<br>سيُفتح التصويت عند انتهاء الوقت وسيدق الجرس</p>
+    <div class="tm" id="vt">${fmt(Math.max(0,Math.ceil((V.end-Date.now())/1000)))}</div>${ip}
+    ${V.host?'<button class="b s" onclick="send(\'skipd\')">⏭ فتح التصويت الآن (للمضيف)</button>':''}</div>`;
+    return `<div class="c"><div class="big">🗳</div><h2>حان وقت التصويت</h2><p class="m">صوّتوا على السارق<br>صوّت ${V.vn}/${V.pl.length} — يمكنك تغيير صوتك حتى يكتمل التصويت</p>${ip}
+    ${V.pl.map(x=>`<button class="b ${V.mv===x.id?'':'g'}" onclick="send('vote','${x.id}')">${V.mv===x.id?'✔ ':''}${esc(x.n)}${x.id===V.me?' (أنت)':''}</button>`).join('')}</div>`;
+  },
   result:()=>{
     const r=V.res,w=r.win==='citizens';
     const rows=r.all.map(x=>`<div class="row"><span>${x.id===r.thief?'🦹':x.id===r.partner?'🤝':'🧑‍🌾'} <b>${esc(nm(x.id))}</b> <small class="m">#${x.num}</small></span><span class="m">← ${esc(nm(r.votes[x.id]))}</span></div>`).join('');
