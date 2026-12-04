@@ -399,7 +399,7 @@ function createRoom(name){
   isHost=true;clearInterval(cbT);const code=rc();
   if(peer)peer.destroy();
   peer=new Peer('jthief-'+code);
-  peer.on('open',()=>{G={code,host:myId,players:[{id:myId,name,conn:null}],phase:'lobby',max:6,disc:3,vend:0,night:0,ok:{},votes:{},round:0,score:{},pts:{},banned:{},chat:[]};hostBeat();push()});
+  peer.on('open',()=>{G={code,host:myId,players:[{id:myId,name,conn:null}],phase:'lobby',max:6,disc:3,rv:1,vend:0,night:0,ok:{},votes:{},round:0,score:{},pts:{},banned:{},chat:[]};hostBeat();push()});
   peer.on('error',e=>{if(e.type==='unavailable-id')createRoom(name);else toast('تعذر إنشاء الغرفة، تحقق من الاتصال')});
   peer.on('connection',c=>{c.on('data',d=>onMsg(c,d));c.on('close',()=>drop(c));c.on('error',()=>drop(c))});
 }
@@ -496,6 +496,7 @@ function act(id,a,v){
     if(a==='start'&&H&&G.players.length>=3)start();
     else if(a==='max'&&H){const mn=Math.max(2,Math.ceil(G.players.length/2));G.max=Math.min(12,Math.max(mn,Math.round(+v)||G.max))}
     else if(a==='disc'&&H&&[2,3,4,5].includes(+v))G.disc=+v;
+    else if(a==='rv'&&H)G.rv=G.rv?0:1;
   }
   else if(ph==='roll'){
     if(a==='roll')p.rolled=1;
@@ -517,12 +518,12 @@ function act(id,a,v){
 /* ما يراه كل لاعب فقط — لا يُرسل أي سر لغيره */
 function view(p){
   const g=G,ph=g.phase;
-  const v={ph,max:g.max,dm:g.disc,me:p.id,host:p.id===g.host,hid:g.host,code:g.code,rd:g.round,sc:Object.fromEntries(g.players.map(x=>[x.id,g.score[x.id]||0])),pl:g.players.map(x=>({id:x.id,n:x.name,on:x.id===g.host||!!x.conn}))};
+  const v={ph,max:g.max,dm:g.disc,rv:g.rv,me:p.id,host:p.id===g.host,hid:g.host,code:g.code,rd:g.round,sc:Object.fromEntries(g.players.map(x=>[x.id,g.score[x.id]||0])),pl:g.players.map(x=>({id:x.id,n:x.name,on:x.id===g.host||!!x.conn}))};
   if(ph==='lobby')return v;
   v.rolled=p.rolled;v.ready=p.ready;
   if(ph==='roll'){v.rn=g.players.filter(x=>x.ready).length;if(!p.rolled)return v}
   v.num=p.num;v.role=p.role;
-  if(ph!=='roll'&&(ph!=='night'||g.night>=p.num)){v.memo=p.num>=g.tn?1:0;v.nm=g.players.filter(x=>x.num===p.num&&x.id!==p.id).map(x=>x.name)}
+  if(ph!=='roll'&&(ph!=='night'||g.night>=p.num)){v.memo=p.num>=g.tn?1:0;v.nm=g.players.filter(x=>x.num===p.num&&x.id!==p.id).map(x=>x.name);if(g.rv&&p.id!==g.thief&&P(g.thief)&&P(g.thief).num===p.num)v.tf=P(g.thief).name}
   if(ph==='night'){
     v.night=g.night;v.aw=p.num===g.night;
     if(v.aw){v.stolen=g.night>=g.tn?1:0;v.mates=g.players.filter(x=>x.num===g.night&&x.id!==p.id).map(x=>x.name);v.ok=!!g.ok[p.id]}
@@ -580,15 +581,17 @@ const home=()=>`<div class="big c">💎</div><h1>سارق الجوهرة</h1><p 
 ${profCard()}`;
 const setg=()=>{
   const cap=Math.min(12,2*V.max),mn=Math.max(2,Math.ceil(V.pl.length/2));
-  if(!V.host)return `<div class="card"><div class="row"><span>🎲 أقصى رقم للنرد</span><b>${V.max}</b></div><div class="row"><span>⏳ مدة النقاش صباحاً</span><b>${V.dm} دقائق</b></div></div>`;
+  if(!V.host)return `<div class="card"><div class="row"><span>🎲 أقصى رقم للنرد</span><b>${V.max}</b></div><div class="row"><span>⏳ مدة النقاش صباحاً</span><b>${V.dm} دقائق</b></div><div class="row"><span>🔎 كشف السارق لمن يستيقظ معه</span><b>${V.rv?'مفعّل':'معطّل'}</b></div></div>`;
   return `<div class="card"><b>⚙️ إعدادات اللعبة</b>
   <div class="row"><span>🎲 أقصى رقم للنرد<br><small class="m">تتسع الغرفة لـ ${cap} لاعباً</small></span><span class="stp"><button class="b g" aria-label="أنقص" onclick="send('max',${V.max-1})" ${V.max<=mn?'disabled':''}>−</button><b>${V.max}</b><button class="b g" aria-label="زِد" onclick="send('max',${V.max+1})" ${V.max>=12?'disabled':''}>+</button></span></div>
-  <div class="row"><span>⏳ مدة النقاش صباحاً<br><small class="m">بالدقائق قبل فتح التصويت</small></span><span class="stp">${[2,3,4,5].map(m=>`<button class="b ${V.dm===m?'':'g'}" onclick="send('disc',${m})">${m}</button>`).join('')}</span></div></div>`;
+  <div class="row"><span>⏳ مدة النقاش صباحاً<br><small class="m">بالدقائق قبل فتح التصويت</small></span><span class="stp">${[2,3,4,5].map(m=>`<button class="b ${V.dm===m?'':'g'}" onclick="send('disc',${m})">${m}</button>`).join('')}</span></div>
+  <div class="row"><span>🔎 كشف السارق لمن يستيقظ معه<br><small class="m">من ينهض في ليلة السارق يعرف أنه هو</small></span><span class="stp"><button class="b ${V.rv?'':'g'}" onclick="send('rv')">${V.rv?'مفعّل ✔':'معطّل'}</button></span></div></div>`;
 };
 const info=()=>{
   let h=`رقمك <b>${V.num}</b> — ${V.role==='thief'?'🦹 سارق':'🧑‍🌾 مواطن'}`;
   if(V.memo!=null)h+=V.role==='thief'?'<br>سرقتَ الجوهرة في ليلتك':`<br>في ليلتك: ${V.memo?'🚨 الجوهرة سُرقت':'💎 الجوهرة كانت موجودة'}`;
   if(V.nm)h+=V.nm.length?`<br>👥 شريكك في الليل: <b>${V.nm.map(esc).join('، ')}</b> (استيقظتما معاً)`:'<br>😴 نمتَ وحدك في ليلتك';
+  if(V.tf)h+=`<br>🦹 السارق هو <b>${esc(V.tf)}</b> — رأيتَه يسرقها في ليلتك`;
   if(V.pt)h+=`<br>🤝 شريكك في الجريمة <b>${esc(V.pt.n)}</b> — رقمه ${V.pt.num}`;
   if(V.ip)h+=`<br>🤝 أنت شريك <b>${esc(V.ip.n)}</b> — ليلته ${V.ip.night}`;
   return `<div class="card inf">${h}</div>`;
@@ -603,6 +606,7 @@ const R={
   <details class="card"><summary>كيف تلعب؟</summary>
   <p>يرمي كل لاعب النرد فيحصل على رقم من 1 إلى ${V.max} (لاعبان كحد أقصى لكل رقم) ودور سري: مواطن أو سارق، وسارق واحد فقط.</p>
   <p>في الليلة N يستيقظ أصحاب الرقم N ويرون هل سُرقت الجوهرة. السارق يسرقها في ليلته، فمن ينام قبله يراها موجودة ومن يأتي بعده يراها مسروقة.</p>
+  <p>إن كان الخيار مفعّلاً وشاركك السارق ليلته فستعرف أنه هو.</p>
   <p>بعد الليالي يستطيع السارق اختيار شريك؛ يعرف الشريك هوية السارق ورقم ليلته، ويعرف السارق رقم شريكه.</p>
   <p>في الصباح يناقش الجميع مدة يحددها المضيف، ثم يُصدر الجرس إشارة التصويت ويصوّت الجميع (ويحق لك التصويت لنفسك). إن اتهمتم السارق فاز المواطنون. وإن اتهمتم غيره — حتى لو كان شريكه — أو تعادلت الأصوات، فاز السارق وشريكه.</p>
   <p>النقاط: مشاركة +2، التصويت للسارق الحقيقي +5، فوز المواطنين +10، فوز السارق +20 وشريكه +15. نقاطك تتحول إلى خبرة (XP) تُحفظ على جهازك وترفع مستواك.</p></details>`,
@@ -621,6 +625,7 @@ const R={
       const t=V.role==='thief';
       b=`<div class="big">${t?'🦹':V.stolen?'🚨':'💎'}</div><h2 class="${t||V.stolen?'rb':'em'}">${t?'سرقتَ الجوهرة الآن!':V.stolen?'الجوهرة سُرقت!':'الجوهرة في مكانها'}</h2>
       ${V.mates.length?`<p class="m">مستيقظ معك: <b class="mn">${V.mates.map(esc).join('، ')}</b></p>`:''}
+      ${V.tf?`<p class="rb">🦹 <b>${esc(V.tf)}</b> هو السارق — سرق الجوهرة أمام عينيك!</p>`:''}
       <p class="m">تذكّر ما رأيته ثم عُد للنوم</p><button class="b" onclick="send('ok')">فهمت 😴</button>`;
     }else b=`<div class="big">🌙</div><h2>الليلة ${V.night}</h2><p class="m">الجميع نائم...</p>`;
     return `<div class="c"><div class="dots">${dots}</div>${b}${V.host?'<button class="b s" onclick="send(\'skip\')">⏭ تخطي الليلة (للمضيف)</button>':''}</div>`;
